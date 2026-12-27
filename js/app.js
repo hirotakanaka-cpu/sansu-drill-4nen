@@ -3,88 +3,81 @@
   'use strict';
   var SD = global.SD;
   var $ = function (id) { return document.getElementById(id); };
+  var pct = function (x) { return Math.round(x * 100); };
 
-  /* ---------- きろく（localStorage） ---------- */
-  var KEY = 'sansu4.v1';
+  /* ---------- きろく（localStorage） ----------
+     prog: { slot: {seen, ok, last} }  しゅるいごとの きろく
+     days: [{no, date, score, sec, slots}]  おわった ひ
+     cur:  {no, picks}  いま やっている ひの 5もん（とちゅうで やめても おなじ もんだい）
+     mistakes: [slot]  まちがえた しゅるい（あたらしい じゅん） */
+  var KEY = 'sansu4.v2';
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.lessons) return s; } catch (e) { /* むし */ }
-    return { lessons: {}, mistakes: [] };
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.prog) return s; } catch (e) { /* むし */ }
+    return { prog: {}, days: [], cur: null, mistakes: [] };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* むし */ } }
   var st = load();
-
-  function doneCount() { return Object.keys(st.lessons).length; }
-  function nextLesson() {
-    for (var i = 1; i <= SD.PLAN.length; i++) if (!st.lessons[i]) return i;
-    return null;
-  }
-  function todayPlanNo() { // きょうの よていの かい（1〜90）
-    var d = SD.dayNumber(SD.dateKey()) - SD.dayNumber(SD.START) + 1;
-    return d;
-  }
+  var today = function () { return SD.dateKey(); };
+  function doneToday() { return st.days.filter(function (d) { return d.date === today(); }).length; }
 
   /* ---------- がめんの きりかえ ---------- */
-  var screens = ['home', 'plan', 'units', 'quiz', 'result'];
+  var screens = ['home', 'log', 'quiz', 'result'];
   function show(name) {
     screens.forEach(function (s) { $('screen-' + s).hidden = (s !== name); });
     window.scrollTo(0, 0);
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) { b.onclick = renderHome; });
 
+  function bar(x, cls) { return '<span class="mini-bar ' + (cls || '') + '"><span style="width:' + pct(x) + '%"></span></span>'; }
+
   /* ---------- ホーム ---------- */
   function greeting() {
     var h = new Date().getHours();
     return h < 10 ? 'おはよう' : h < 17 ? 'こんにちは' : 'こんばんは';
   }
-  function itemLabel(it) {
-    if (it.type === 'lesson') return SD.unitOf(it.unit).icon + ' ' + it.title + '（' + it.day + 'にちめ）';
-    if (it.type === 'review') return '🌟 ' + it.title;
-    return '🏆 ' + it.title;
-  }
   function renderHome() {
     var name = SD.getName() || 'きみ';
-    $('today-label').textContent = SD.dateLabel(SD.dateKey());
+    $('today-label').textContent = SD.dateLabel(today());
     $('home-daruma').src = SD.CONFIG.DARUMA_IMAGE;
     $('name-label').textContent = SD.getName() || '（なし）';
-    var nx = nextLesson();
-    var dc = doneCount();
-    $('done-count').textContent = dc + ' / ' + SD.PLAN.length + 'かい';
-    $('done-bar').style.width = (dc / SD.PLAN.length * 100) + '%';
-    var tp = todayPlanNo();
-    var msg, pace = '';
-    if (nx === null) {
-      $('start-title').textContent = 'ぜんぶ おわったよ！ 🎉';
-      $('start-sub').textContent = 'すきな かいを えらんで もういちど できるよ';
-      $('btn-start').onclick = renderPlan;
-      msg = name + '、90かい ぜんぶ おわったね！ 4ねんせいの さんすうを ひととおり べんきょう できたよ。すごい！';
-    } else {
-      var it = SD.PLAN[nx - 1];
-      $('start-title').textContent = 'だい ' + nx + 'かい を はじめる';
-      $('start-sub').innerHTML = SD.ruby(itemLabel(it)) + '<br>5もん・' + SD.CONFIG.GOAL_MIN + 'ふん くらい';
-      $('btn-start').onclick = function () { startLesson(nx, 0); };
-      if (tp < 1) {
-        msg = greeting() + '、' + name + '！ 1がつ1にちから まいにち 1かいずつ すすめると、3がつの おわりに 4ねんせいの さんすうが ぜんぶ おわるよ。ためしに はじめても いいよ。';
-      } else {
-        msg = greeting() + '、' + name + '！ きょうも 5もん、いっしょに がんばろう。';
-        var diff = Math.min(tp, SD.PLAN.length) - (nx - 1);
-        if (tp > SD.PLAN.length) pace = 'よていの ひは すぎたけど、のこりも じぶんの ペースで やろう。';
-        else if (diff <= 0) pace = 'よていより ' + (1 - diff) + 'かい すすんで いるよ！ きょうの ぶんは おわり。もっと やっても いいよ。';
-        else if (diff === 1) pace = 'きょうの よていは だい ' + tp + 'かい。ちょうど いい ペース だよ。';
-        else pace = 'きょうの よていは だい ' + tp + 'かい。' + (diff - 1) + 'かい ぶん おくれて いるけど、あせらなくて だいじょうぶ。';
-        if (diff <= 0) msg = name + '、きょうの ぶんは もう おわって いるよ。えらい！';
-      }
-    }
+    var cov = SD.totalCov(st.prog), exp = SD.expectedCov(today());
+    var dayNo = st.days.length + 1;
+    var dt = doneToday();
+    $('start-title').textContent = dt ? 'もう 5もん やる' : 'きょうの 5もん（' + dayNo + 'にちめ）';
+    $('start-sub').innerHTML = 'かんたん 3もん ＋ おうよう 2もん・' + SD.CONFIG.GOAL_MIN + 'ふん くらい';
+    $('btn-start').classList.toggle('done', !!dt);
+
+    var msg;
+    if (cov >= 0.999) msg = name + '、4ねんせいの さんすうの もんだいを ぜんぶ しょうか したよ！ すごい！ これからは ふくしゅうの もんだいが でるよ。';
+    else if (dt) msg = name + '、きょうの 5もんは おわったね！ えらい！ もっと やりたい ときは、もう 5もん できるよ。';
+    else if (!st.days.length) msg = greeting() + '、' + name + '！ まいにち 5もん、16この たんげんから いろいろな もんだいが でるよ。いっしょに がんばろう！';
+    else msg = greeting() + '、' + name + '！ きょうも 5もん がんばろう。まだ やって いない もんだいが ちゅうしんに でるよ。';
     $('home-bubble').innerHTML = SD.ruby(msg);
+
+    $('total-cov').textContent = pct(cov) + '%';
+    $('total-bar').style.width = pct(cov) + '%';
+    var started = SD.dayNumber(today()) >= SD.dayNumber(SD.START);
+    $('goal-mark').hidden = !started || exp >= 1;
+    $('goal-mark').style.left = pct(exp) + '%';
+    var pace;
+    if (!started) pace = '1がつ1にちから 3がつ31にちまでに、ぜんぶ 100% が めあて だよ。';
+    else if (exp >= 1) pace = cov >= 0.999 ? 'ぜんぶ おわり！ よく がんばったね。' : 'よていの ひは すぎたけど、のこりも じぶんの ペースで やろう。';
+    else if (cov >= exp) pace = 'きょうの めあては ' + pct(exp) + '%。よていより すすんで いるよ！';
+    else pace = 'きょうの めあては ' + pct(exp) + '%（たての せん）。あせらず まいにち つづけよう。';
     $('pace').innerHTML = SD.ruby(pace);
-    $('pace').hidden = !pace;
+
+    $('unit-mini').innerHTML = SD.UNITS.map(function (u, i) {
+      var c = SD.unitCov(st.prog, u);
+      return '<div class="um-row' + (c >= 0.999 ? ' done' : '') + '"><span class="um-name">' + u.icon + ' ' + (i + 1) + '. ' + SD.ruby(u.name) + '</span>' + bar(c) + '<span class="um-pct">' + (c >= 0.999 ? '✅' : pct(c) + '%') + '</span></div>';
+    }).join('');
     var mc = st.mistakes.length;
     $('miss-count').textContent = mc ? '（' + Math.min(mc, 99) + '）' : '';
     $('btn-miss').disabled = !mc;
     show('home');
   }
 
-  $('btn-plan').onclick = renderPlan;
-  $('btn-units').onclick = renderUnits;
+  $('btn-start').onclick = function () { startDay(); };
+  $('btn-log').onclick = renderLog;
   $('btn-miss').onclick = startMistakes;
   $('btn-name').onclick = function () {
     var n = prompt('なまえを いれてね（からに すると「' + SD.CONFIG.DEFAULT_NAME + '」に もどるよ）', SD.getName());
@@ -93,54 +86,29 @@
     renderHome();
   };
 
-  /* ---------- よてい ---------- */
-  function renderPlan() {
-    var nx = nextLesson(), tp = todayPlanNo();
-    var html = '', month = '';
-    SD.PLAN.forEach(function (it) {
-      var m = +it.date.split('-')[1];
-      if (m + '' !== month) { month = m + ''; html += '<h3 class="month">' + m + 'がつ</h3>'; }
-      var rec = st.lessons[it.no];
-      var cls = 'plan-row' + (rec ? ' done' : '') + (it.no === nx ? ' next' : '') + (it.no === tp ? ' today' : '') + (it.type !== 'lesson' ? ' special' : '');
-      html += '<button class="' + cls + '" data-no="' + it.no + '"><span class="pr-date">' + SD.esc(SD.dateLabel(it.date)) + '</span>' +
-        '<span class="pr-title"><b>だい' + it.no + 'かい</b> ' + SD.ruby(itemLabel(it)) + '</span>' +
-        '<span class="pr-mark">' + (rec ? '✅ ' + rec.score + '/5' : it.no === nx ? '▶︎' : '') + '</span></button>';
-    });
-    $('plan-list').innerHTML = html;
-    Array.prototype.forEach.call(document.querySelectorAll('.plan-row'), function (b) {
-      b.onclick = function () {
-        var no = +b.getAttribute('data-no');
-        if (st.lessons[no] || no === nx) { startLesson(no, st.lessons[no] ? (st.lessons[no].tries || 1) : 0); return; }
-        if (confirm('だい' + no + 'かい は まだ さきの かい だよ。さきに やって みる？')) startLesson(no, 0);
-      };
-    });
-    show('plan');
-    var cur = document.querySelector('.plan-row.next') || document.querySelector('.plan-row.today');
-    if (cur) setTimeout(function () { cur.scrollIntoView({ block: 'center' }); }, 30);
-  }
-
-  /* ---------- たんげん ---------- */
-  function renderUnits() {
+  /* ---------- きろく ---------- */
+  function renderLog() {
     var html = '';
-    SD.UNITS.forEach(function (u, i) {
-      var items = SD.PLAN.filter(function (it) { return it.unit === u.key; });
-      var done = items.filter(function (it) { return st.lessons[it.no]; }).length;
-      var first = items[0], last = items[items.length - 1];
-      html += '<div class="unit-row' + (done === items.length ? ' done' : '') + '"><span class="ur-icon">' + u.icon + '</span><span class="ur-body"><b>' + (i + 1) + '. ' + SD.ruby(u.name) + '</b>' +
-        '<small>' + SD.esc(SD.dateLabel(first.date).replace(/（.*/, '')) + ' 〜 ' + SD.esc(SD.dateLabel(last.date).replace(/（.*/, '')) + '・' + items.length + 'かい</small></span>' +
-        '<span class="ur-mark">' + (done === items.length ? '✅' : done + '/' + items.length) + '</span></div>';
+    if (!st.days.length) html = '<p class="list-note">まだ きろくが ないよ。きょうの 5もんから はじめよう！</p>';
+    st.days.slice().reverse().forEach(function (d) {
+      html += '<div class="log-row"><span class="lg-date">' + SD.esc(SD.dateLabel(d.date)) + '</span><span class="lg-body"><b>' + d.no + 'にちめ</b> ' + d.score + '/5 せいかい・' + Math.floor(d.sec / 60) + 'ふん</span><span class="lg-cov">' + pct(d.cov || 0) + '%</span></div>';
     });
-    $('unit-list').innerHTML = html;
-    show('units');
+    $('log-list').innerHTML = html;
+    show('log');
   }
 
   /* ---------- もんだい ---------- */
   var S = null; // いまの セッション
   var timerId = null;
 
-  function startLesson(no, attempt) {
-    var qs = SD.buildLesson(no, attempt, st.mistakes);
-    S = { mode: 'lesson', no: no, attempt: attempt, qs: qs, i: 0, results: [], t0: Date.now() };
+  function startDay() {
+    var no = st.days.length + 1;
+    if (!st.cur || st.cur.no !== no) {
+      st.cur = { no: no, picks: SD.pickDay(st.prog, st.mistakes, no) };
+      save();
+    }
+    var qs = SD.buildDay(st.cur.picks, no, 0);
+    S = { mode: 'day', no: no, qs: qs, i: 0, results: [], t0: Date.now() };
     beginQuiz();
   }
   function startMistakes() {
@@ -165,14 +133,14 @@
     $('timer').className = 'timer' + (s > SD.CONFIG.GOAL_MIN * 60 ? ' over' : '');
   }
   $('btn-quit').onclick = function () {
-    if (confirm('とちゅうで やめる？（この かいは もういちど さいしょから だよ）')) { stopSpeech(); clearInterval(timerId); S = null; renderHome(); }
+    if (confirm('とちゅうで やめる？（つぎは おなじ 5もんを さいしょから やるよ）')) { stopSpeech(); clearInterval(timerId); S = null; renderHome(); }
   };
 
   function renderDots() {
     var h = '';
     for (var i = 0; i < S.qs.length; i++) {
       var r = S.results[i];
-      h += '<span class="dot' + (i === S.i ? ' cur' : '') + (r === true ? ' ok' : r === false ? ' ng' : '') + '"></span>';
+      h += '<span class="dot' + (i === S.i ? ' cur' : '') + (S.qs[i].kind === 'applied' ? ' app' : '') + (r === true ? ' ok' : r === false ? ' ng' : '') + '"></span>';
     }
     $('dots').innerHTML = h;
   }
@@ -182,8 +150,10 @@
     var q = S.qs[S.i];
     renderDots();
     var u = SD.unitOf(q.unit);
+    $('chip-kind').textContent = q.kind === 'applied' ? 'おうよう' : 'かんたん';
+    $('chip-kind').className = 'chip chip-kind ' + q.kind;
     $('chip-unit').innerHTML = SD.ruby(u.icon + ' ' + u.name);
-    $('chip-no').textContent = S.mode === 'miss' ? 'まちがえた もんだい' : 'だい' + S.no + 'かい ' + (S.i + 1) + 'もんめ';
+    $('chip-new').hidden = !q.isNew;
     $('q-text').innerHTML = SD.ruby(q.text);
     $('q-fig').innerHTML = q.fig || '';
     $('feedback').hidden = true;
@@ -191,7 +161,6 @@
     clearMemo();
     q.t0 = Date.now();
     var area = $('answer-area');
-    area.hidden = false;
     if (q.input) {
       inputState = { vals: q.input === 'qr' ? ['', ''] : [''], cur: 0 };
       var boxes = q.input === 'qr'
@@ -221,7 +190,7 @@
   function paintBoxes() {
     Array.prototype.forEach.call(document.querySelectorAll('.ans-box'), function (b) {
       var i = +b.getAttribute('data-i');
-      b.textContent = inputState.vals[i] || (S.qs[S.i].input === 'qr' ? (i === 0 ? 'こたえ' : '') : '');
+      b.textContent = inputState.vals[i] || (S.qs[S.i].input === 'qr' && i === 0 ? 'こたえ' : '');
       b.className = 'ans-box' + (i === inputState.cur ? ' cur' : '') + (inputState.vals[i] ? '' : ' empty');
     });
   }
@@ -251,8 +220,7 @@
     var ok = c === q.answer;
     Array.prototype.forEach.call(document.querySelectorAll('.choice'), function (b) {
       b.disabled = true;
-      var cc = q.choices[+b.getAttribute('data-i')];
-      if (cc === q.answer) b.classList.add('right');
+      if (q.choices[+b.getAttribute('data-i')] === q.answer) b.classList.add('right');
     });
     if (!ok) btn.classList.add('wrong');
     finish(ok, c);
@@ -261,15 +229,6 @@
     var q = S.qs[S.i];
     stopSpeech();
     S.results[S.i] = ok;
-    q.sec = Math.round((Date.now() - q.t0) / 1000);
-    if (!ok) {
-      st.mistakes = st.mistakes.filter(function (m) { return m !== q.slot; });
-      st.mistakes.push(q.slot);
-      if (st.mistakes.length > 30) st.mistakes = st.mistakes.slice(-30);
-    } else if (S.mode === 'miss') {
-      st.mistakes = st.mistakes.filter(function (m) { return m !== q.slot; });
-    }
-    save();
     renderDots();
     if (q.input) {
       $('answer-area').querySelector('.keypad').remove();
@@ -291,34 +250,51 @@
     showResult();
   }
 
-  /* ---------- けっか ---------- */
+  /* ---------- けっかと きろく ---------- */
+  function commit() { // こたえを きろくに いれる（さいごまで やった ときだけ）
+    var before = {};
+    SD.UNITS.forEach(function (u) { before[u.key] = SD.unitCov(st.prog, u); });
+    if (S.test) return before;
+    S.qs.forEach(function (q, i) {
+      var ok = S.results[i];
+      var r = st.prog[q.slot] || (st.prog[q.slot] = { seen: 0, ok: 0 });
+      r.seen++; if (ok) r.ok++; r.last = today();
+      st.mistakes = st.mistakes.filter(function (m) { return m !== q.slot; });
+      if (!ok) st.mistakes.push(q.slot);
+    });
+    if (st.mistakes.length > 30) st.mistakes = st.mistakes.slice(-30);
+    return before;
+  }
   function showResult() {
     clearInterval(timerId);
     var score = S.results.filter(Boolean).length;
     var sec = Math.round((Date.now() - S.t0) / 1000);
     var name = SD.getName() || 'きみ';
-    if (S.mode === 'lesson') {
-      var prev = st.lessons[S.no];
-      st.lessons[S.no] = { date: SD.dateKey(), score: prev ? Math.max(prev.score, score) : score, sec: sec, tries: (prev ? prev.tries || 1 : 0) + 1 };
-      save();
+    var before = commit();
+    if (S.mode === 'day') {
+      st.days.push({ no: S.no, date: today(), score: score, sec: sec, slots: S.qs.map(function (q) { return q.slot; }), cov: SD.totalCov(st.prog) });
+      st.cur = null;
     }
+    if (!S.test) save();
     $('result-daruma').src = SD.CONFIG.DARUMA_IMAGE;
-    $('result-title').textContent = S.mode === 'lesson' ? 'だい' + S.no + 'かい おわり！' : 'れんしゅう おわり！';
+    $('result-title').textContent = S.mode === 'day' ? S.no + 'にちめ おわり！' : 'れんしゅう おわり！';
     $('result-score').innerHTML = '<b>' + score + '</b> / ' + S.qs.length + 'もん せいかい';
     $('result-time').textContent = 'かかった じかん：' + Math.floor(sec / 60) + 'ふん' + (sec % 60) + 'びょう';
-    var msg = score === S.qs.length ? name + '、ぜんもん せいかい！ すごいね！' : score >= 3 ? name + '、よく できたね！ まちがえた もんだいは「まちがえた もんだい」で また れんしゅう できるよ。' : name + '、むずかしかったね。かいせつを よんで、また ちょうせん しよう！';
-    if (S.mode === 'lesson' && SD.PLAN[S.no - 1].type === 'lesson') {
-      var it = SD.PLAN[S.no - 1];
-      if (it.day === it.of) msg += '「' + it.title + '」の たんげんは これで おわり！';
-    }
-    if (S.mode === 'lesson' && nextLesson() === null) msg = name + '、90かい ぜんぶ おわったよ！ 4ねんせいの さんすう、ひととおり べんきょう できたね！ 🎉';
+    var msg = score === S.qs.length ? name + '、ぜんもん せいかい！ すごいね！' : score >= 3 ? name + '、よく できたね！ まちがえた もんだいは、また でて くるよ。' : name + '、むずかしかったね。かいせつを よんで、また ちょうせん しよう！';
+    if (SD.totalCov(st.prog) >= 0.999) msg = name + '、4ねんせいの さんすうの もんだいを ぜんぶ しょうか したよ！ 🎉';
+    else if (S.mode === 'day') msg += ' あしたも、まだ やって いない もんだいが ちゅうしんに でるよ。';
     $('result-msg').innerHTML = SD.ruby(msg);
     $('result-list').innerHTML = '<ol class="res-list">' + S.qs.map(function (q, i) {
-      return '<li class="' + (S.results[i] ? 'ok' : 'ng') + '">' + (S.results[i] ? '⭕' : '❌') + ' ' + SD.ruby(SD.unitOf(q.unit).name) + '</li>';
+      return '<li>' + (S.results[i] ? '⭕' : '❌') + ' <span class="tag ' + q.kind + '">' + (q.kind === 'applied' ? 'おうよう' : 'かんたん') + '</span> ' + SD.ruby(SD.unitOf(q.unit).name) + '</li>';
     }).join('') + '</ol>';
-    var mode = S.mode, no = S.no;
-    $('btn-again').hidden = mode !== 'lesson';
-    $('btn-again').onclick = function () { startLesson(no, st.lessons[no] ? st.lessons[no].tries : 1); };
+    // きょう ふえた しょうかりつ
+    var touched = [];
+    S.qs.forEach(function (q) { if (touched.indexOf(q.unit) < 0) touched.push(q.unit); });
+    $('result-cov').innerHTML = '<h3 class="rc-title">しょうかりつ</h3>' + touched.map(function (k) {
+      var u = SD.unitOf(k), a = before[k], b = SD.unitCov(st.prog, u);
+      return '<div class="um-row"><span class="um-name">' + u.icon + ' ' + SD.ruby(u.name) + '</span>' + bar(b) + '<span class="um-pct">' + pct(a) + '→' + pct(b) + '%</span></div>';
+    }).join('') + '<div class="um-row total"><span class="um-name">ぜんぶ</span>' + bar(SD.totalCov(st.prog)) + '<span class="um-pct">' + pct(SD.totalCov(st.prog)) + '%</span></div>';
+    $('btn-again').onclick = function () { startDay(); };
     S = null;
     show('result');
   }
@@ -359,12 +335,16 @@
   $('btn-memo').onclick = function () {
     var m = $('memo');
     m.hidden = !m.hidden;
-    if (!m.hidden) { sizeMemo(); }
+    if (!m.hidden) sizeMemo();
   };
   $('memo-clear').onclick = clearMemo;
 
   /* ---------- はじめる ---------- */
-  // index.html#test=10 で その かいを ためせる（かくにん用）
-  var mt = /#test=(\d+)/.exec(location.hash);
-  if (mt) startLesson(+mt[1], 0); else renderHome();
+  // index.html#test=しゅるい（例 #test=frac_add:3）で その しゅるいを 5もん ためせる（かくにん用。きろくには のこらない）
+  var mt = /#test=([\w:]+)/.exec(location.hash);
+  if (mt && SD.typeOf(mt[1])) {
+    var qs = [0, 1, 2, 3, 4].map(function (i) { var q = SD.makeQ(mt[1], 'test-' + i); return q; });
+    S = { mode: 'miss', qs: qs, i: 0, results: [], t0: Date.now(), test: true };
+    beginQuiz();
+  } else renderHome();
 })(window);

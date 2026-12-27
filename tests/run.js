@@ -115,26 +115,47 @@ function verify(q) {
   }
 }
 
-var maxLesson = null, minLesson = null;
-for (var no = 1; no <= SD.PLAN.length; no++) {
-  for (var at = 0; at < N; at++) {
-    var mistakes = at % 3 === 0 ? ['div2_basic:2', 'frac_add:3'] : [];
-    var qs;
-    try { qs = SD.buildLesson(no, at, mistakes); } catch (e) { errors.push('回' + no + ' で エラー: ' + e.stack.split('\n').slice(0, 3).join(' ')); continue; }
-    if (qs.length !== 5) err('5もんでない（回' + no + '）');
-    qs.forEach(check);
-    if (at === 0) {
-      var est = qs.reduce(function (s, q) { return s + q.est; }, 0);
-      estSum += est;
-      if (est > estMax) { estMax = est; maxLesson = no; }
-      if (est < estMin) { estMin = est; minLesson = no; }
-    }
+// 1) しゅるいごとに たくさん つくって しらべる
+SD.TYPES.forEach(function (t) {
+  for (var k = 0; k < N; k++) {
+    try { check(SD.makeQ(t.slot, 'T' + t.slot + '-' + k)); } catch (e) { errors.push(t.slot + ' で エラー: ' + e.stack.split('\n').slice(0, 2).join(' ')); break; }
   }
-}
+});
 var unused = Object.keys(SD.GEN).filter(function (k) { return !keysSeen[k]; });
-console.log('回数: ' + SD.PLAN.length + '（' + SD.PLAN[0].date + ' 〜 ' + SD.PLAN[SD.PLAN.length - 1].date + '）');
-console.log('しゅるい: ' + Object.keys(SD.GEN).length + '、つくった もんだい: ' + count);
-console.log('めやす時間: へいきん ' + Math.round(estSum / SD.PLAN.length / 60 * 10) / 10 + 'ふん、さいだい ' + Math.round(estMax / 6) / 10 + 'ふん（回' + maxLesson + '）、さいしょう ' + Math.round(estMin / 6) / 10 + 'ふん（回' + minLesson + '）');
+
+// 2) 90にち ぶん つかって みる（せいかいりつ ごとに）
+function simulate(acc, seed) {
+  var rng = SD.makeRng('sim' + seed + acc);
+  var prog = {}, mistakes = [], doneDay = null, estMax = 0, estSum = 0, dup = 0, newCount = 0;
+  for (var day = 1; day <= SD.TOTAL_DAYS; day++) {
+    var picks = SD.pickDay(prog, mistakes, day);
+    var kinds = picks.map(function (p) { return p.kind; }).join(',');
+    if (kinds !== 'basic,basic,basic,applied,applied') err('かんたん3・おうよう2 に なって いない（' + day + 'にちめ）: ' + kinds);
+    var units = picks.map(function (p) { return SD.typeOf(p.slot).unit; });
+    var u = {}; units.forEach(function (x) { if (u[x]) dup++; u[x] = 1; });
+    var qs = SD.buildDay(picks, day, 0);
+    var est = 0;
+    qs.forEach(function (q) {
+      check(q); est += q.est;
+      if (q.isNew) newCount++;
+      var ok = rng.next() < acc;
+      var r = prog[q.slot] || (prog[q.slot] = { seen: 0, ok: 0 });
+      r.seen++; if (ok) r.ok++; r.last = SD.addDays(SD.START, day - 1);
+      mistakes = mistakes.filter(function (m) { return m !== q.slot; });
+      if (!ok) mistakes.push(q.slot);
+    });
+    estSum += est; estMax = Math.max(estMax, est);
+    if (doneDay === null && SD.totalCov(prog) >= 0.999) doneDay = day;
+  }
+  return { doneDay: doneDay, cov: SD.totalCov(prog), dup: dup, est: estSum / SD.TOTAL_DAYS, estMax: estMax, newCount: newCount };
+}
+console.log('しゅるい: ' + SD.TYPES.length + '（かんたん ' + SD.TYPES.filter(function (t) { return t.kind === 'basic'; }).length + '・おうよう ' + SD.TYPES.filter(function (t) { return t.kind === 'applied'; }).length + '）、ジェネレータ ' + Object.keys(SD.GEN).length);
+[1, 0.85, 0.7].forEach(function (acc) {
+  var r = simulate(acc, 1);
+  console.log('せいかいりつ ' + Math.round(acc * 100) + '%: ぜんぶ しょうか ' + (r.doneDay ? r.doneDay + 'にちめ' : 'まだ（' + Math.round(r.cov * 100) + '%）') +
+    '、おなじ たんげんの かさなり ' + r.dup + 'かい/90にち、めやす へいきん ' + Math.round(r.est / 6) / 10 + 'ふん（さいだい ' + Math.round(r.estMax / 6) / 10 + '）、あたらしい もんだい ' + r.newCount + 'もん');
+});
+console.log('つくった もんだい: ' + count);
 if (unused.length) console.log('つかって いない もんだい: ' + unused.join(', '));
 if (errors.length) { console.log('NG ' + errors.length + '件'); errors.forEach(function (e) { console.log(' - ' + e); }); process.exit(1); }
 console.log('OK');

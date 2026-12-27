@@ -1,6 +1,7 @@
-/* さんすうドリル 4ねんせい — 3かげつの がくしゅう よてい（1がつ1にち〜3がつ31にち・90かい）
-   1かいは 5もん。たんげんの もんだい 4もん ＋ まえに ならった たんげんの ふくしゅう 1もん。
-   7かいごとに「ふくしゅうの ひ」、さいごの 2かいは「まとめテスト」。 */
+/* さんすうドリル 4ねんせい — 1にち 5もんの えらびかた と しょうかりつ
+   16たんげんの もんだいの しゅるい（TYPES）から、まいにち ランダムに
+   かんたん 3もん ＋ おうよう 2もん を えらぶ。まだ やっていない しゅるいを ちゅうしんに。
+   しゅるいごとに REQ かい せいかい すると「しょうか」。3がつ31にちまでに ぜんぶ しょうか が めあて。 */
 (function (global) {
   'use strict';
   var SD = global.SD;
@@ -14,7 +15,7 @@
       ['big_place:2', 'big_read:2', 'big_count:2', 'big_words:2', 'big_add:1'],
       ['big_10x:1', 'big_10x:2', 'big_add:1', 'big_add:2', 'big_place:2'],
       ['big_mul0', 'big_mul0', 'big_mul3:1', 'big_mul3:1', 'big_read:2'],
-      ['big_mul3:2', 'big_add:2', 'big_place:2', 'big_10x:2', 'big_mul0']] },
+      ['big_mul3:2', 'big_add:2', 'big_place:2', 'big_10x:2', 'big_mul0'], ['big_word']] },
     { key: 'graph', name: 'おれせんグラフ', icon: '📈', review: ['graph_read', 'graph_up', 'graph_diff'], days: [
       ['graph_read', 'graph_read', 'graph_diff', 'graph_kind'],
       ['graph_up', 'graph_read', 'graph_diff', 'graph_up'],
@@ -85,7 +86,7 @@
       ['frac_compare', 'frac_compare', 'frac_equal', 'frac_to_mixed'],
       ['frac_add:1', 'frac_add:1', 'frac_sub:1', 'frac_sub:1'],
       ['frac_add:2', 'frac_add:2', 'frac_sub:2', 'frac_sub:2'],
-      ['frac_add:3', 'frac_add:3', 'frac_sub:3', 'frac_sub:3']] },
+      ['frac_add:3', 'frac_add:3', 'frac_sub:3', 'frac_sub:3'], ['frac_word']] },
     { key: 'change', name: 'かわりかた', icon: '🔁', review: ['change_match', 'change_sum', 'change_formula'], days: [
       ['change_formula', 'change_formula', 'change_sum', 'change_diff'],
       ['change_match', 'change_sum', 'change_formula', 'change_diff'],
@@ -106,92 +107,162 @@
   SD.UNITS.forEach(function (u, i) { u.index = i; UNIT_BY_KEY[u.key] = u; });
   SD.unitOf = function (key) { return UNIT_BY_KEY[key]; };
 
-  var FINALS = [
-    ['big_mul3:1', 'div1_3d:2', 'dec_sub:2', 'div2_basic:3', 'area_L'],
-    ['frac_add:3', 'decdiv:2', 'quad_angle', 'round_place:2', 'rule_order:3']
-  ];
-
-  /* よていを つくる */
-  function buildPlan() {
-    var plan = [];
-    var queue = [];
-    SD.UNITS.forEach(function (u) {
-      u.days.forEach(function (d, i) { queue.push({ unit: u.key, day: i + 1, of: u.days.length, slots: d }); });
-    });
-    var total = 90, n = 1, qi = 0;
-    while (n <= total) {
-      var item;
-      if (n > total - FINALS.length) {
-        var fi = n - (total - FINALS.length) - 1;
-        item = { type: 'final', title: 'まとめテスト ' + (fi + 1), slots: FINALS[fi] };
-      } else if (n % 7 === 0 || qi >= queue.length) {
-        // それまでに ならった たんげんから
-        var lastUnit = queue[Math.max(0, qi - 1)].unit;
-        var learned = SD.UNITS.slice(0, UNIT_BY_KEY[lastUnit].index + 1);
-        item = { type: 'review', title: 'ふくしゅうの ひ', learned: learned.map(function (u) { return u.key; }) };
-      } else {
-        var c = queue[qi++];
-        item = { type: 'lesson', unit: c.unit, day: c.day, of: c.of, title: UNIT_BY_KEY[c.unit].name, slots: c.slots.slice() };
-      }
-      item.no = n;
-      item.date = SD.addDays(SD.START, n - 1);
-      plan.push(item);
-      n++;
-    }
-    return plan;
-  }
-  SD.PLAN = buildPlan();
+  SD.END = '2027-03-31';
+  SD.TOTAL_DAYS = SD.dayNumber(SD.END) - SD.dayNumber(SD.START) + 1; // 90
+  SD.REQ = { basic: 2, applied: 3 }; // しょうかに ひつような せいかいの かず
 
   function parseSlot(s) { var p = s.split(':'); return { key: p[0], lv: p[1] ? +p[1] : 1 }; }
   SD.parseSlot = parseSlot;
+  function normSlot(s) { var p = parseSlot(s); return p.key + ':' + p.lv; }
 
-  /* その かいの 5もんの なかみ（ジェネレータ名の リスト） */
-  SD.lessonSlots = function (no, mistakes) {
-    var it = SD.PLAN[no - 1];
-    var rng = SD.makeRng('slots-' + no);
-    var slots;
-    if (it.type === 'lesson') {
-      slots = it.slots.slice(0, 4);
-      if (it.slots.length >= 5) slots.push(it.slots[4]);
-      else {
-        // まえの たんげんから 1もん（じゅんばんに まわす）
-        var ui = UNIT_BY_KEY[it.unit].index;
-        var prev = SD.UNITS.slice(0, ui);
-        var pu = prev[(no * 7) % prev.length];
-        // ちかい たんげんを すこし おおめに
-        if (rng.chance(0.4) && ui > 1) pu = prev[ui - 1 - rng.int(0, Math.min(1, ui - 1))];
-        slots.push(rng.pick(pu.review));
-      }
-    } else if (it.type === 'review') {
-      var learned = it.learned.map(function (k) { return UNIT_BY_KEY[k]; });
-      // さいきんの 2たんげんから 3もん、それより まえから 2もん
-      var recent = learned.slice(-2), older = learned.slice(0, -2);
-      if (!older.length) older = recent;
-      slots = [rng.pick(rng.pick(recent).review), rng.pick(rng.pick(recent).review), rng.pick(rng.pick(recent).review), rng.pick(rng.pick(older).review), rng.pick(rng.pick(older).review)];
-      // まちがえた もんだいを 2もんまで いれる
-      if (mistakes && mistakes.length) {
-        var ms = mistakes.slice(-6).reverse();
-        var used = 0;
-        for (var i = 0; i < ms.length && used < 2; i++) {
-          if (slots.indexOf(ms[i]) < 0 && SD.GEN[parseSlot(ms[i]).key]) { slots[used] = ms[i]; used++; }
+  /* おうよう（ぶんしょうだい・いくつかの ステップが いる もんだい） */
+  var APPLIED = ['big_word', 'graph_up', 'graph_diff', 'div1_check', 'div1_word', 'div1_times', 'angle_ruler', 'angle_reflex',
+    'dec_word', 'div2_check', 'div2_word', 'round_range', 'round_est', 'rule_expr', 'rule_trick', 'parallel_angle', 'quad_angle',
+    'quad_side', 'area_L', 'area_big', 'area_word', 'decdiv_round', 'decmd_word', 'change_match', 'change_sum', 'change_diff',
+    'cube_edges', 'cube_opposite', 'cube_net', 'frac_word', 'table2', 'table_tally', 'times_compare', 'times_find'];
+  // さきに すこし ならって おきたい たんげん
+  var PREREQ = { div2: ['div1'], decmd: ['dec', 'div1'], round: ['big'], quad: ['angle'], cube: ['quad'], times: ['div1'], area: ['big'] };
+  SD.PREREQ_MIN = 0.3;
+
+  /* もんだいの しゅるい（たんげんの なかでは かんたんな じゅん） */
+  SD.TYPES = [];
+  SD.TYPE_BY_SLOT = {};
+  SD.UNITS.forEach(function (u) {
+    u.types = [];
+    var add = function (raw) {
+      var slot = normSlot(raw);
+      if (SD.TYPE_BY_SLOT[slot]) return;
+      var p = parseSlot(slot);
+      var t = { slot: slot, key: p.key, lv: p.lv, unit: u.key, kind: APPLIED.indexOf(p.key) >= 0 ? 'applied' : 'basic', order: u.types.length };
+      SD.TYPES.push(t); SD.TYPE_BY_SLOT[slot] = t; u.types.push(t);
+    };
+    u.days.forEach(function (d) { d.forEach(add); });
+    u.review.forEach(add);
+  });
+  SD.typeOf = function (slot) { return SD.TYPE_BY_SLOT[normSlot(slot)]; };
+
+  /* しょうかりつ（0〜1）  prog: { slot: {seen, ok, last} } */
+  function okOf(prog, t) { var r = prog[t.slot]; return r ? Math.min(SD.REQ[t.kind], r.ok || 0) : 0; }
+  function covOf(prog, types) {
+    var s = 0, n = 0; types.forEach(function (t) { s += okOf(prog, t); n += SD.REQ[t.kind]; });
+    return n ? s / n : 0;
+  }
+  SD.unitCov = function (prog, u) {
+    if (typeof u === 'string') u = UNIT_BY_KEY[u];
+    return covOf(prog, u.types);
+  };
+  SD.totalCov = function (prog) { return covOf(prog, SD.TYPES); };
+  SD.isMastered = function (prog, t) { return okOf(prog, t) >= SD.REQ[t.kind]; };
+  SD.unitSeen = function (prog, u) { // やった ことの ある しゅるいの かず
+    return u.types.filter(function (t) { return prog[t.slot] && prog[t.slot].seen > 0; }).length;
+  };
+  // その ひまでに めざしたい しょうかりつ（1がつ1にち〜3がつ31にち）
+  SD.expectedCov = function (dateKey) {
+    var d = SD.dayNumber(dateKey) - SD.dayNumber(SD.START) + 1;
+    return Math.max(0, Math.min(1, d / SD.TOTAL_DAYS));
+  };
+  function unitOpen(prog, u) {
+    return (PREREQ[u.key] || []).every(function (k) { return SD.unitCov(prog, k) >= SD.PREREQ_MIN; });
+  }
+  SD.unitOpen = unitOpen;
+  // おうようは、その たんげんの かんたんな もんだいを すこし やってから
+  function appliedReady(prog, u) {
+    var b = u.types.filter(function (t) { return t.kind === 'basic'; });
+    if (!b.length) return true;
+    var seen = b.filter(function (t) { return prog[t.slot] && prog[t.slot].seen > 0; }).length;
+    return seen / b.length >= 0.3 || seen >= 3;
+  }
+  SD.appliedReady = appliedReady;
+
+  /* その ひの 5もんを えらぶ
+     かんたん：あたらしい 2もん ＋ まちがえた／とちゅうの 1もん
+     おうよう：あたらしい 1もん ＋ まちがえた／とちゅうの 1もん
+     「あたらしい」は、たんげんごとに まだ やっていない いちばん かんたんな しゅるい。たんげんは ランダム（しょうかりつが ひくい ほど でやすい）。 */
+  SD.pickDay = function (prog, mistakes, dayNo) {
+    var rng = SD.makeRng('day-' + dayNo);
+    var chosen = [], usedUnit = {};
+    mistakes = (mistakes || []).map(normSlot).filter(function (s) { return SD.TYPE_BY_SLOT[s]; });
+    function free(t) { return chosen.indexOf(t.slot) < 0; }
+    function frontier(kind) {
+      var out = [];
+      SD.UNITS.forEach(function (u) {
+        if (!unitOpen(prog, u)) return;
+        if (kind === 'applied' && !appliedReady(prog, u)) return;
+        for (var i = 0; i < u.types.length; i++) {
+          var t = u.types[i];
+          if (t.kind !== kind) continue;
+          var r = prog[t.slot];
+          if (!r || !r.seen) { if (free(t)) out.push(t); break; }
         }
-      }
-    } else {
-      slots = it.slots.slice();
+      });
+      return out;
     }
-    return slots;
+    function weighted(list) {
+      var tot = 0, ws = list.map(function (t) { var w = 1 + 2 * (1 - SD.unitCov(prog, t.unit)); tot += w; return w; });
+      var x = rng.next() * tot;
+      for (var i = 0; i < list.length; i++) { x -= ws[i]; if (x <= 0) return list[i]; }
+      return list[list.length - 1];
+    }
+    function preferNewUnit(list) {
+      var a = list.filter(function (t) { return !usedUnit[t.unit]; });
+      return a.length ? a : list;
+    }
+    function pickNew(kind) {
+      var f = frontier(kind);
+      if (!f.length) return null;
+      return weighted(preferNewUnit(f));
+    }
+    function pickReinforce(kind) {
+      var ms = mistakes.slice().reverse().map(function (s) { return SD.TYPE_BY_SLOT[s]; })
+        .filter(function (t) { return t.kind === kind && free(t); });
+      ms = preferNewUnit(ms);
+      if (ms.length) return ms[0];
+      var learning = SD.TYPES.filter(function (t) { var r = prog[t.slot]; return t.kind === kind && free(t) && r && r.seen > 0 && (r.ok || 0) < SD.REQ[t.kind]; });
+      learning = preferNewUnit(learning);
+      if (learning.length) {
+        var minOk = Math.min.apply(null, learning.map(function (t) { return prog[t.slot].ok || 0; }));
+        return rng.pick(learning.filter(function (t) { return (prog[t.slot].ok || 0) === minOk; }));
+      }
+      var done = SD.TYPES.filter(function (t) { var r = prog[t.slot]; return t.kind === kind && free(t) && r && r.seen > 0; });
+      done = preferNewUnit(done);
+      if (done.length) {
+        done.sort(function (a, b) { return (prog[a.slot].last || '') < (prog[b.slot].last || '') ? -1 : 1; });
+        return rng.pick(done.slice(0, Math.max(3, Math.ceil(done.length / 4))));
+      }
+      return null;
+    }
+    function pick(kind, mode) {
+      var t = mode === 'new' ? (pickNew(kind) || pickReinforce(kind)) : (pickReinforce(kind) || pickNew(kind));
+      if (!t) { // どれも ない ときは その なかまから ランダム
+        var any = SD.TYPES.filter(function (x) { return x.kind === kind && free(x) && unitOpen(prog, UNIT_BY_KEY[x.unit]); });
+        var ready = any.filter(function (x) { return kind !== 'applied' || appliedReady(prog, UNIT_BY_KEY[x.unit]); });
+        t = weighted(preferNewUnit(ready.length ? ready : any));
+      }
+      chosen.push(t.slot); usedUnit[t.unit] = true;
+      return { slot: t.slot, isNew: !(prog[t.slot] && prog[t.slot].seen) };
+    }
+    var basic = [pick('basic', 'new'), pick('basic', 'new'), pick('basic', 'again')];
+    var applied = [pick('applied', 'new'), pick('applied', 'again')];
+    return rng.shuffle(basic).concat(rng.shuffle(applied)).map(function (x) {
+      var t = SD.TYPE_BY_SLOT[x.slot];
+      return { slot: x.slot, kind: t.kind, isNew: x.isNew };
+    });
   };
 
-  /* その かいの もんだいを つくる（attempt: なんかいめ。0なら きまった もんだい） */
-  SD.buildLesson = function (no, attempt, mistakes) {
-    var slots = SD.lessonSlots(no, mistakes);
-    return slots.map(function (s, i) { return SD.makeQ(s, 'L' + no + '-' + (attempt || 0) + '-' + i); });
-  };
+  /* もんだいを つくる */
   SD.makeQ = function (slot, seed) {
     var p = parseSlot(slot);
     var g = SD.GEN[p.key];
     var q = g.fn(SD.makeRng(seed), p.lv);
-    q.slot = slot; q.key = p.key; q.unit = g.unit; q.est = g.est;
+    var t = SD.typeOf(slot);
+    q.slot = normSlot(slot); q.key = p.key; q.unit = g.unit; q.est = g.est; q.kind = t ? t.kind : 'basic';
     return q;
+  };
+  SD.buildDay = function (picks, dayNo, attempt) {
+    return picks.map(function (pk, i) {
+      var q = SD.makeQ(pk.slot, 'D' + dayNo + '-' + (attempt || 0) + '-' + i);
+      q.isNew = pk.isNew;
+      return q;
+    });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

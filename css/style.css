@@ -154,3 +154,34 @@ ruby rt { font-size: 0.5em; color: var(--sub); }
   .menu { grid-template-columns: 1fr 1fr 1fr; }
   .sub-btn { text-align: center; font-size: 16px; }
 }
+
+/* ---------- しょうかりつ ---------- */
+.bar { position: relative; }
+.bar-goal { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--orange); border-radius: 2px; }
+.progress-card .pace { margin: 6px 0 0; text-align: left; }
+.unit-card { background: var(--card); border: 2px solid var(--line); border-radius: var(--r); padding: 10px 14px; margin-top: 12px; }
+.uc-title { margin: 0 0 6px; font-size: 18px; }
+.uc-note { margin: 8px 0 0; font-size: 13px; color: var(--sub); line-height: 1.6; }
+.um-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #e6ecf7; font-size: 14px; line-height: 1.4; }
+.um-row:last-child { border-bottom: none; }
+.um-row.done .um-name { color: var(--green); }
+.um-row.total { font-weight: bold; font-size: 16px; }
+.um-name { flex: 1; min-width: 0; }
+.mini-bar { flex: 0 0 34%; height: 10px; background: #e6ecf7; border-radius: 999px; overflow: hidden; }
+.mini-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #6fd18f, var(--green)); border-radius: 999px; }
+.um-pct { flex: 0 0 auto; min-width: 44px; text-align: right; font-weight: bold; font-size: 13px; }
+.big-btn.main.done { background: #6f93d6; }
+.chip-kind.basic { background: #e7f7ee; color: #1f7a4f; }
+.chip-kind.applied { background: #fde9e8; color: #b5302a; }
+.chip-new { background: var(--yellow); color: #6b4a00; }
+.dot.app { border-radius: 5px; }
+.tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; font-weight: bold; }
+.tag.basic { background: #e7f7ee; color: #1f7a4f; }
+.tag.applied { background: #fde9e8; color: #b5302a; }
+.rc-title { font-size: 17px; margin: 10px 0 4px; text-align: left; }
+#result-cov { text-align: left; margin-bottom: 8px; }
+.log-row { display: flex; align-items: center; gap: 8px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px; margin: 6px 0; font-size: 15px; }
+.lg-date { flex: 0 0 104px; font-size: 13px; color: var(--sub); }
+.lg-body { flex: 1; }
+.lg-cov { font-weight: bold; color: var(--green); }
+@media (min-width: 560px) { .menu { grid-template-columns: 1fr 1fr; } }

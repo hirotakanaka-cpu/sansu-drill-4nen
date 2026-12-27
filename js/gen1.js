@@ -182,6 +182,29 @@
     return q;
   });
 
+  reg('big_word', 'big', 130, function (rng) {
+    var t = rng.int(0, 2), q, v;
+    if (t === 0) {
+      var a = rng.int(12, 48), b = rng.int(11, 39);
+      v = a + b;
+      q = { text: 'ある くにの こめの とれだかは、ことし ' + a + 'おく kg、きょねん ' + b + 'おく kg でした。2ねん ぶん あわせて なんおく kg かな？', explain: ['「おく」が いくつ ぶんか で かんがえるよ。', a + ' ＋ ' + b + ' ＝ ' + v + ' だから、' + v + 'おく kg だよ。'] };
+      numQ(q, v, 'おく kg');
+    } else if (t === 1) {
+      var p = rng.int(2, 9) * 100, n = rng.pick([10, 100]);
+      var man = p * 10000 * n; // えん
+      v = SD.bigWords(String(p * 10000 * n * 10));
+      q = { text: '1こ ' + p + 'えんの おかしが、1ねんで ' + (n * 10) + 'まんこ うれました。うりあげは ぜんぶで いくら かな？', explain: [p + ' × ' + (n * 10) + 'まん を かんがえるよ。', p + ' × ' + (n * 10) + ' ＝ ' + (p * n * 10) + ' だから、' + (p * n * 10) + 'まんえん。', 'まんが 10000こで 1おく なので、' + v + 'えん だよ。'] };
+      choiceQ(rng, q, v + 'えん', [SD.bigWords(String(man)) + 'えん', SD.bigWords(String(man * 100)) + 'えん', (p * n * 10) + 'えん']);
+    } else {
+      var c = rng.int(3, 9) * 1000;
+      var times = rng.pick([10, 100, 1000]);
+      v = SD.bigWords(String(c * 10000 * times));
+      q = { text: 'ある まちの 1ねんの よさんは ' + c + 'まんえん です。くには その ' + times + 'ばいの おかねを つかいます。くにの おかねは いくら かな？', explain: [times + 'ばい すると、0が ' + (String(times).length - 1) + 'こ ふえるよ。', c + 'まん × ' + times + ' ＝ ' + v + ' だよ。'] };
+      choiceQ(rng, q, v + 'えん', [SD.bigWords(String(c * 1000 * times)) + 'えん', SD.bigWords(String(c * 100000 * times)) + 'えん', SD.bigWords(String(c * 10000)) + 'えん']);
+    }
+    return q;
+  });
+
   /* =====================================================
      2. おれせんグラフ
      ===================================================== */

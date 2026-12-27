@@ -374,6 +374,22 @@
     return q;
   });
 
+  reg('frac_word', 'frac', 140, function (rng) {
+    var d = rng.int(3, 9), t = rng.int(0, 2), q, nv, ans;
+    if (t === 0) {
+      var a = rng.int(1, d - 1), b = rng.int(1, d - 1); nv = a + b; ans = SD.mixed(nv, d);
+      q = { text: 'ジュースが ' + a + '/' + d + 'L と ' + b + '/' + d + 'L あります。あわせて なんL かな？（こたえは しんぶんすう・たいぶんすう・せいすうの どれかで）', explain: ['しき：' + a + '/' + d + ' ＋ ' + b + '/' + d, 'ぶんしどうしを たして ' + nv + '/' + d + (nv >= d ? '。たいぶんすうに すると ' + ans : ''), 'こたえは ' + ans + 'L だよ。'] };
+    } else if (t === 1) {
+      var w = rng.int(1, 3), r = rng.int(1, d - 1), c = rng.int(1, d - 1); nv = w * d + r - c; if (nv <= 0) nv = 1; ans = SD.mixed(nv, d);
+      q = { text: 'リボンが ' + w + '_' + r + '/' + d + 'm あります。' + c + '/' + d + 'm つかうと、のこりは なんm かな？（こたえは しんぶんすう か たいぶんすうで）', explain: ['しき：' + w + '_' + r + '/' + d + ' − ' + c + '/' + d, (r < c ? r + '/' + d + ' から ' + c + '/' + d + ' は ひけないので、せいすうから 1 を ' + d + '/' + d + ' に して かりてくるよ。' : 'ぶんすうの ぶぶんどうしを ひくよ。'), 'こたえは ' + ans + 'm だよ。'] };
+    } else {
+      var k = rng.int(3, 6), e = rng.int(1, d - 1); nv = e * k; ans = SD.mixed(nv, d);
+      q = { text: '1にち ' + e + '/' + d + 'L ずつ みずを あげます。' + k + 'にち で なんL つかう かな？（こたえは しんぶんすう・たいぶんすう・せいすうの どれかで）', explain: [e + '/' + d + 'L が ' + k + 'こ ぶん だから、1/' + d + ' が ' + e + ' × ' + k + ' ＝ ' + nv + 'こ。', nv + '/' + d + (nv >= d ? ' を たいぶんすうに すると ' + ans : ''), 'こたえは ' + ans + 'L だよ。'] };
+    }
+    choiceQ(rng, q, ans, [SD.mixed(nv + 1, d), SD.mixed(nv + d, d), nv > 1 ? SD.mixed(nv - 1, d) : null, nv + '/' + (d * 2)], { equal: notEqual(ans) });
+    return q;
+  });
+
   /* =====================================================
      13. かわりかた
      ===================================================== */
