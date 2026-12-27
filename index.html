@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6fde">
+  <meta name="description" content="1がつから 3がつまでの 90かいで、4ねんせいの さんすうを ひととおり べんきょうする ドリル。1かい 5もん・15ふん。">
+  <title>さんすうドリル 4ねんせい</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/daruma.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <div id="app">
+    <!-- ホーム -->
+    <section id="screen-home" class="screen">
+      <header class="home-head">
+        <h1>さんすうドリル <span class="grade">4ねんせい</span></h1>
+        <p class="today" id="today-label"></p>
+      </header>
+      <article class="hello-card">
+        <img class="daruma" id="home-daruma" alt="ダルマ">
+        <div class="bubble" id="home-bubble"></div>
+      </article>
+      <button class="big-btn main" id="btn-start">
+        <span class="bb-title" id="start-title"></span>
+        <span class="bb-sub" id="start-sub"></span>
+      </button>
+      <p class="pace" id="pace"></p>
+      <section class="progress-card">
+        <div class="pc-head"><span>3かげつの すすみかた</span><b id="done-count"></b></div>
+        <div class="bar"><div class="bar-in" id="done-bar"></div></div>
+      </section>
+      <nav class="menu">
+        <button class="sub-btn" id="btn-plan">📅 がくしゅう よてい</button>
+        <button class="sub-btn" id="btn-units">📚 たんげん</button>
+        <button class="sub-btn" id="btn-miss">🔁 まちがえた もんだい<span id="miss-count"></span></button>
+      </nav>
+      <button class="name-btn" id="btn-name">なまえ： <span id="name-label"></span> ✎</button>
+    </section>
+
+    <!-- がくしゅう よてい -->
+    <section id="screen-plan" class="screen" hidden>
+      <div class="list-top">
+        <button class="icon-btn" data-back aria-label="もどる">←</button>
+        <h2>📅 がくしゅう よてい</h2>
+      </div>
+      <p class="list-note">1にち 1かい（5もん）で、3がつ31にちに ぜんぶ おわるよ。おわった かいは ✅。タップすると その かいを できるよ。</p>
+      <div id="plan-list"></div>
+    </section>
+
+    <!-- たんげん -->
+    <section id="screen-units" class="screen" hidden>
+      <div class="list-top">
+        <button class="icon-btn" data-back aria-label="もどる">←</button>
+        <h2>📚 4ねんせいの たんげん</h2>
+      </div>
+      <p class="list-note">4ねんせいで ならう たんげんは この 16こ。この じゅんばんで すすむよ。</p>
+      <div id="unit-list"></div>
+    </section>
+
+    <!-- もんだい -->
+    <section id="screen-quiz" class="screen" hidden>
+      <div class="quiz-top">
+        <button class="icon-btn" id="btn-quit" aria-label="やめる">✕</button>
+        <div class="dots" id="dots"></div>
+        <span class="timer" id="timer">0:00</span>
+      </div>
+      <div class="chips"><span class="chip" id="chip-unit"></span><span class="chip chip-no" id="chip-no"></span></div>
+      <div class="q-card">
+        <div class="q-text" id="q-text"></div>
+        <div class="q-tools">
+          <button class="tool-btn" id="btn-say">🔊 よみあげ</button>
+          <button class="tool-btn" id="btn-memo">✏️ メモ</button>
+        </div>
+        <div class="q-fig" id="q-fig"></div>
+      </div>
+      <div class="memo" id="memo" hidden>
+        <canvas id="memo-canvas"></canvas>
+        <button class="tool-btn memo-clear" id="memo-clear">けす</button>
+      </div>
+      <div class="answer-area" id="answer-area"></div>
+      <div class="feedback" id="feedback" hidden></div>
+    </section>
+
+    <!-- けっか -->
+    <section id="screen-result" class="screen" hidden>
+      <div class="result-card">
+        <img class="daruma big" id="result-daruma" alt="ダルマ">
+        <h2 id="result-title"></h2>
+        <p class="result-score" id="result-score"></p>
+        <p class="result-time" id="result-time"></p>
+        <p class="result-msg" id="result-msg"></p>
+        <div id="result-list"></div>
+        <button class="big-btn main" id="btn-home">ホームに もどる</button>
+        <button class="sub-btn" id="btn-again">もういちど（ちがう かずで）</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/config.js?v=1"></script>
+  <script src="js/core.js?v=1"></script>
+  <script src="js/svg.js?v=1"></script>
+  <script src="js/gen1.js?v=1"></script>
+  <script src="js/gen2.js?v=1"></script>
+  <script src="js/plan.js?v=1"></script>
+  <script src="js/app.js?v=1"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
