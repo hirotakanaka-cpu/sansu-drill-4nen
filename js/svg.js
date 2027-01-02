@@ -163,6 +163,27 @@
     return svg(340, y0 + ph + 34, s);
   };
 
+  /* まんなかに あな（w×h）が ある 長方形 W×H */
+  F.hole = function (W, H, w, h, unit) {
+    var sc = Math.min(230 / W, 150 / H), x0 = 30, y0 = 16, pw = W * sc, ph = H * sc, cw = w * sc, ch = h * sc;
+    var x1 = x0 + (pw - cw) / 2, y1 = y0 + (ph - ch) / 2;
+    var s = poly([[x0, y0], [x0 + pw, y0], [x0 + pw, y0 + ph], [x0, y0 + ph]]);
+    s += poly([[x1, y1], [x1 + cw, y1], [x1 + cw, y1 + ch], [x1, y1 + ch]], { fill: '#fff' });
+    s += t(x0 + pw / 2, y0 + ph + 18, W + unit, { bold: true }) + t(x0 + pw + 8, y0 + ph / 2, H + unit, { bold: true, anchor: 'start' });
+    s += t(x0 + pw / 2, y1 + ch + 11, w + unit, { size: 13, bold: true, color: RED }) + t(x1 - 4, y0 + ph / 2, h + unit, { size: 13, bold: true, color: RED, anchor: 'end' });
+    return svg(320, y0 + ph + 36, s);
+  };
+
+  /* 上の まんなかが へこんだ 形。上の よこは a・w（へこみ）・c、たて H、へこみの ふかさ h */
+  F.dent = function (a, w, c, H, h, unit) {
+    var W = a + w + c, sc = Math.min(230 / W, 150 / H), x0 = 30, y0 = 28, pw = W * sc, ph = H * sc, xa = x0 + a * sc, xb = xa + w * sc, yd = y0 + h * sc;
+    var s = poly([[x0, y0], [xa, y0], [xa, yd], [xb, yd], [xb, y0], [x0 + pw, y0], [x0 + pw, y0 + ph], [x0, y0 + ph]]);
+    s += t((x0 + xa) / 2, y0 - 12, a + unit, { size: 14, bold: true }) + t((xb + x0 + pw) / 2, y0 - 12, c + unit, { size: 14, bold: true });
+    s += t((xa + xb) / 2, yd + 13, w + unit, { size: 14, bold: true, color: RED }) + t(xa + 5, (y0 + yd) / 2, h + unit, { size: 13, bold: true, color: RED, anchor: 'start' });
+    s += t(x0 + pw + 8, y0 + ph / 2, H + unit, { bold: true, anchor: 'start' });
+    return svg(320, y0 + ph + 14, s);
+  };
+
   /* ちょくほうたい（見とり図） */
   F.cuboid = function (a, b, c, unit, opt) {
     opt = opt || {};

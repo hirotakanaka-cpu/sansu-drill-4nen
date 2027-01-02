@@ -1,8 +1,8 @@
 // 一度 ひらけば 電波が なくても つかえるように、ひらいた ファイルを 端末に のこす。
 // つながる ときは 新しい 版を とりに いき、つながらない ときは のこした 版を つかう。
-const C = 'sansu4-v2';
-const FILES = ['./', './index.html', './css/style.css?v=2', './js/config.js?v=2', './js/core.js?v=2', './js/svg.js?v=2',
-  './js/gen1.js?v=2', './js/gen2.js?v=2', './js/plan.js?v=2', './js/app.js?v=2', './img/daruma.svg', './manifest.webmanifest'];
+const C = 'sansu4-v3';
+const FILES = ['./', './index.html', './css/style.css?v=3', './js/config.js?v=3', './js/core.js?v=3', './js/svg.js?v=3',
+  './js/gen1.js?v=3', './js/gen2.js?v=3', './js/plan.js?v=3', './js/app.js?v=3', './img/daruma.svg', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

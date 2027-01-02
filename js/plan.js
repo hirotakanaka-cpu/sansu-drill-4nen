@@ -1,6 +1,6 @@
 /* さんすうドリル 4ねんせい — 1にち 5もんの えらびかた と しょうかりつ
    16たんげんの もんだいの しゅるい（TYPES）から、まいにち ランダムに
-   かんたん 3もん ＋ おうよう 2もん を えらぶ。まだ やっていない しゅるいを ちゅうしんに。
+   ぶんすう 1もん ＋ めんせき 1もん ＋ ほかの たんげん 3もん を えらぶ。まだ やっていない しゅるいを ちゅうしんに。
    しゅるいごとに REQ かい せいかい すると「しょうか」。3がつ31にちまでに ぜんぶ しょうか が めあて。 */
 (function (global) {
   'use strict';
@@ -71,7 +71,8 @@
       ['area_L', 'area_L', 'area_rect:2', 'area_side'],
       ['area_unit', 'area_unit', 'area_unit', 'area_big'],
       ['area_big', 'area_big', 'area_unit', 'area_L'],
-      ['area_word', 'area_word', 'area_L', 'area_unit']] },
+      ['area_word', 'area_word', 'area_L', 'area_unit'],
+      ['area_perim', 'area_same', 'area_hole', 'area_dent', 'area_tile']] },
     { key: 'decmd', name: 'しょうすうの かけざん・わりざん', icon: '✖️', review: ['decmul:2', 'decmul:3', 'decdiv:2', 'decdiv:3', 'decdiv_more', 'decmd_word'], days: [
       ['decmul:1', 'decmul:1', 'decmul:1', 'decmul:2'],
       ['decmul:2', 'decmul:2', 'decmul:3', 'decmul:3'],
@@ -86,7 +87,8 @@
       ['frac_compare', 'frac_compare', 'frac_equal', 'frac_to_mixed'],
       ['frac_add:1', 'frac_add:1', 'frac_sub:1', 'frac_sub:1'],
       ['frac_add:2', 'frac_add:2', 'frac_sub:2', 'frac_sub:2'],
-      ['frac_add:3', 'frac_add:3', 'frac_sub:3', 'frac_sub:3'], ['frac_word']] },
+      ['frac_add:3', 'frac_add:3', 'frac_sub:3', 'frac_sub:3'], ['frac_word'],
+      ['frac_order', 'frac_three', 'frac_fill', 'frac_word2']] },
     { key: 'change', name: 'かわりかた', icon: '🔁', review: ['change_match', 'change_sum', 'change_formula'], days: [
       ['change_formula', 'change_formula', 'change_sum', 'change_diff'],
       ['change_match', 'change_sum', 'change_formula', 'change_diff'],
@@ -109,7 +111,7 @@
 
   SD.END = '2027-03-31';
   SD.TOTAL_DAYS = SD.dayNumber(SD.END) - SD.dayNumber(SD.START) + 1; // 90
-  SD.REQ = { basic: 2, applied: 3 }; // しょうかに ひつような せいかいの かず
+  SD.REQ = { basic: 2, applied: 2 }; // しょうかに ひつような せいかいの かず
 
   function parseSlot(s) { var p = s.split(':'); return { key: p[0], lv: p[1] ? +p[1] : 1 }; }
   SD.parseSlot = parseSlot;
@@ -118,10 +120,10 @@
   /* おうよう（ぶんしょうだい・いくつかの ステップが いる もんだい） */
   var APPLIED = ['big_word', 'graph_up', 'graph_diff', 'div1_check', 'div1_word', 'div1_times', 'angle_ruler', 'angle_reflex',
     'dec_word', 'div2_check', 'div2_word', 'round_range', 'round_est', 'rule_expr', 'rule_trick', 'parallel_angle', 'quad_angle',
-    'quad_side', 'area_L', 'area_big', 'area_word', 'decdiv_round', 'decmd_word', 'change_match', 'change_sum', 'change_diff',
-    'cube_edges', 'cube_opposite', 'cube_net', 'frac_word', 'table2', 'table_tally', 'times_compare', 'times_find'];
+    'quad_side', 'area_L', 'area_big', 'area_word', 'area_perim', 'area_same', 'area_hole', 'area_dent', 'area_tile', 'decdiv_round', 'decmd_word', 'change_match', 'change_sum', 'change_diff',
+    'cube_edges', 'cube_opposite', 'cube_net', 'frac_word', 'frac_order', 'frac_three', 'frac_fill', 'frac_word2', 'table2', 'table_tally', 'times_compare', 'times_find'];
   // さきに すこし ならって おきたい たんげん
-  var PREREQ = { div2: ['div1'], decmd: ['dec', 'div1'], round: ['big'], quad: ['angle'], cube: ['quad'], times: ['div1'], area: ['big'] };
+  var PREREQ = { div2: ['div1'], decmd: ['dec', 'div1'], round: ['big'], quad: ['angle'], cube: ['quad'], times: ['div1'] }; // めんせきと ぶんすうは まいにち でるので、さいしょから あける
   SD.PREREQ_MIN = 0.3;
 
   /* もんだいの しゅるい（たんげんの なかでは かんたんな じゅん） */
@@ -174,28 +176,26 @@
   }
   SD.appliedReady = appliedReady;
 
+  // まいにち かならず 1もんずつ だす たんげん
+  SD.DAILY_UNITS = ['frac', 'area'];
+  SD.hasDaily = function (picks) {
+    return SD.DAILY_UNITS.every(function (k) { return picks.some(function (p) { var t = SD.typeOf(p.slot); return t && t.unit === k; }); });
+  };
+
   /* その ひの 5もんを えらぶ
-     かんたん：あたらしい 2もん ＋ まちがえた／とちゅうの 1もん
-     おうよう：あたらしい 1もん ＋ まちがえた／とちゅうの 1もん
+     ぶんすう 1もん・めんせき 1もん：まだ やっていない しゅるい（3かいに 1かいは まちがえた／とちゅうの しゅるい）
+     ほかの 14たんげん 3もん：かんたん（あたらしい 1もん ＋ まちがえた／とちゅうの 1もん）＋ おうよう 1もん
      「あたらしい」は、たんげんごとに まだ やっていない いちばん かんたんな しゅるい。たんげんは ランダム（しょうかりつが ひくい ほど でやすい）。 */
   SD.pickDay = function (prog, mistakes, dayNo) {
     var rng = SD.makeRng('day-' + dayNo);
     var chosen = [], usedUnit = {};
     mistakes = (mistakes || []).map(normSlot).filter(function (s) { return SD.TYPE_BY_SLOT[s]; });
-    function free(t) { return chosen.indexOf(t.slot) < 0; }
-    function frontier(kind) {
-      var out = [];
-      SD.UNITS.forEach(function (u) {
-        if (!unitOpen(prog, u)) return;
-        if (kind === 'applied' && !appliedReady(prog, u)) return;
-        for (var i = 0; i < u.types.length; i++) {
-          var t = u.types[i];
-          if (t.kind !== kind) continue;
-          var r = prog[t.slot];
-          if (!r || !r.seen) { if (free(t)) out.push(t); break; }
-        }
-      });
-      return out;
+    function seen(t) { var r = prog[t.slot]; return !!(r && r.seen > 0); }
+    // f: えらんで よい しゅるいの じょうけん
+    function free(f) { return SD.TYPES.filter(function (t) { return f(t) && chosen.indexOf(t.slot) < 0; }); }
+    function preferNewUnit(list) {
+      var a = list.filter(function (t) { return !usedUnit[t.unit]; });
+      return a.length ? a : list;
     }
     function weighted(list) {
       var tot = 0, ws = list.map(function (t) { var w = 1 + 2 * (1 - SD.unitCov(prog, t.unit)); tot += w; return w; });
@@ -203,50 +203,50 @@
       for (var i = 0; i < list.length; i++) { x -= ws[i]; if (x <= 0) return list[i]; }
       return list[list.length - 1];
     }
-    function preferNewUnit(list) {
-      var a = list.filter(function (t) { return !usedUnit[t.unit]; });
-      return a.length ? a : list;
+    function pickNew(f) {
+      var first = {};
+      var list = free(f).filter(function (t) {
+        var u = UNIT_BY_KEY[t.unit], k = t.unit + t.kind;
+        if (seen(t) || first[k] || !unitOpen(prog, u) || (t.kind === 'applied' && !appliedReady(prog, u))) return false;
+        return (first[k] = true);
+      });
+      return list.length ? weighted(preferNewUnit(list)) : null;
     }
-    function pickNew(kind) {
-      var f = frontier(kind);
-      if (!f.length) return null;
-      return weighted(preferNewUnit(f));
-    }
-    function pickReinforce(kind) {
-      var ms = mistakes.slice().reverse().map(function (s) { return SD.TYPE_BY_SLOT[s]; })
-        .filter(function (t) { return t.kind === kind && free(t); });
-      ms = preferNewUnit(ms);
+    function pickReinforce(f) {
+      var ok = free(f);
+      var ms = preferNewUnit(mistakes.slice().reverse().map(function (s) { return SD.TYPE_BY_SLOT[s]; }).filter(function (t) { return ok.indexOf(t) >= 0; }));
       if (ms.length) return ms[0];
-      var learning = SD.TYPES.filter(function (t) { var r = prog[t.slot]; return t.kind === kind && free(t) && r && r.seen > 0 && (r.ok || 0) < SD.REQ[t.kind]; });
-      learning = preferNewUnit(learning);
+      var learning = preferNewUnit(ok.filter(function (t) { return seen(t) && !SD.isMastered(prog, t); }));
       if (learning.length) {
         var minOk = Math.min.apply(null, learning.map(function (t) { return prog[t.slot].ok || 0; }));
         return rng.pick(learning.filter(function (t) { return (prog[t.slot].ok || 0) === minOk; }));
       }
-      var done = SD.TYPES.filter(function (t) { var r = prog[t.slot]; return t.kind === kind && free(t) && r && r.seen > 0; });
-      done = preferNewUnit(done);
-      if (done.length) {
-        done.sort(function (a, b) { return (prog[a.slot].last || '') < (prog[b.slot].last || '') ? -1 : 1; });
-        return rng.pick(done.slice(0, Math.max(3, Math.ceil(done.length / 4))));
-      }
       return null;
     }
-    function pick(kind, mode) {
-      var t = mode === 'new' ? (pickNew(kind) || pickReinforce(kind)) : (pickReinforce(kind) || pickNew(kind));
+    function pickReview(f) { // しょうか した あとの ふくしゅう：さいごに やった ひが ふるい ものから
+      var done = preferNewUnit(free(f).filter(seen));
+      if (!done.length) return null;
+      done.sort(function (a, b) { var x = prog[a.slot].last || '', y = prog[b.slot].last || ''; return x < y ? -1 : x > y ? 1 : 0; });
+      return rng.pick(done.slice(0, Math.max(3, Math.ceil(done.length / 4))));
+    }
+    function pick(f, mode) {
+      var t = mode === 'new' ? (pickNew(f) || pickReinforce(f)) : (pickReinforce(f) || pickNew(f));
+      if (!t) t = pickReview(f);
       if (!t) { // どれも ない ときは その なかまから ランダム
-        var any = SD.TYPES.filter(function (x) { return x.kind === kind && free(x) && unitOpen(prog, UNIT_BY_KEY[x.unit]); });
-        var ready = any.filter(function (x) { return kind !== 'applied' || appliedReady(prog, UNIT_BY_KEY[x.unit]); });
+        var any = free(f).filter(function (x) { return unitOpen(prog, UNIT_BY_KEY[x.unit]); });
+        var ready = any.filter(function (x) { return x.kind !== 'applied' || appliedReady(prog, UNIT_BY_KEY[x.unit]); });
         t = weighted(preferNewUnit(ready.length ? ready : any));
       }
       chosen.push(t.slot); usedUnit[t.unit] = true;
-      return { slot: t.slot, isNew: !(prog[t.slot] && prog[t.slot].seen) };
+      return { slot: t.slot, kind: t.kind, isNew: !seen(t) };
     }
-    var basic = [pick('basic', 'new'), pick('basic', 'new'), pick('basic', 'again')];
-    var applied = [pick('applied', 'new'), pick('applied', 'again')];
-    return rng.shuffle(basic).concat(rng.shuffle(applied)).map(function (x) {
-      var t = SD.TYPE_BY_SLOT[x.slot];
-      return { slot: x.slot, kind: t.kind, isNew: x.isNew };
+    var out = SD.DAILY_UNITS.map(function (k, i) {
+      return pick(function (t) { return t.unit === k; }, (dayNo + i) % 3 === 0 ? 'again' : 'new');
     });
+    function other(kind) { return function (t) { return t.kind === kind && SD.DAILY_UNITS.indexOf(t.unit) < 0; }; }
+    out.push(pick(other('basic'), 'new'), pick(other('basic'), 'again'), pick(other('applied'), dayNo % 3 === 0 ? 'again' : 'new'));
+    out = rng.shuffle(out);
+    return out.filter(function (x) { return x.kind === 'basic'; }).concat(out.filter(function (x) { return x.kind === 'applied'; }));
   };
 
   /* もんだいを つくる */

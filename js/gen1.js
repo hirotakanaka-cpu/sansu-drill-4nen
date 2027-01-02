@@ -45,13 +45,13 @@
   SD.PLACE = PLACE;
 
   function bigNum(rng, lv) { // 文字列で つくる（おく・ちょうの かず）
-    var oku = lv >= 2 && rng.chance(0.5);
+    var oku = rng.chance(lv >= 2 ? 0.8 : 0.4);
     var groups = [];
     if (oku) groups.push(rng.int(1, 9)); // ちょう
     groups.push(rng.int(1, 9999)); // おく（ちょうが ないときは 先頭）
     if (!oku) groups[0] = rng.int(1, 999);
     groups.push(rng.chance(0.3) ? 0 : rng.pick([rng.int(1, 9) * 1000, rng.int(1, 99) * 100, rng.int(1, 9999)]));
-    groups.push(lv >= 3 ? rng.int(0, 9999) : 0);
+    groups.push(lv >= 2 ? rng.pick([rng.int(1, 9), rng.int(10, 999), rng.int(1000, 9999)]) : 0); // 0の ばしょに ちゅうい
     var s = String(groups[0]);
     for (var i = 1; i < groups.length; i++) s += ('000' + groups[i]).slice(-4);
     return s.replace(/^0+/, '');
@@ -106,28 +106,25 @@
   });
 
   reg('big_count', 'big', 120, function (rng, lv) {
-    var a = rng.int(1, 9), b = rng.int(1, 9), c = rng.int(1, 9);
+    var a = rng.int(1, 9), b = rng.int(12, 48), c = rng.int(1, 9); // まんなかは 10こ いじょう（くりあがる）
     var units = lv >= 2 ? [['1ちょう', 12], ['1000おく', 11], ['10おく', 9]] : [['1おく', 8], ['1000まん', 7], ['10まん', 5]];
-    var val = '';
-    var arr = new Array(units[0][1] + 1).fill(0);
-    arr[units[0][1]] = a; arr[units[1][1]] = b; arr[units[2][1]] = c;
-    for (var i = arr.length - 1; i >= 0; i--) val += arr[i];
+    var val = String(a * Math.pow(10, units[0][1]) + b * Math.pow(10, units[1][1]) + c * Math.pow(10, units[2][1]));
     var q = { text: units[0][0] + 'を ' + a + 'こ、' + units[1][0] + 'を ' + b + 'こ、' + units[2][0] + 'を ' + c + 'こ あわせた かずを、すうじで かこう。', explain: [] };
     numQ(q, val);
-    q.explain = ['ことばで かくと ' + SD.bigWords(val) + ' だね。', 'すうじで かくと ' + val + ' だよ。0の かずに きを つけよう。'];
+    q.explain = [units[1][0] + 'が ' + b + 'こで ' + SD.bigWords(String(b * Math.pow(10, units[1][1]))) + ' だよ。10こ あつまると くらいが 1つ あがるね。', 'ことばで かくと ' + SD.bigWords(val) + ' だね。', 'すうじで かくと ' + val + ' だよ。0の かずに きを つけよう。'];
     return q;
   });
 
   reg('big_10x', 'big', 100, function (rng, lv) {
-    var mode = rng.pick(lv >= 2 ? ['x10', 'x100', 'd10'] : ['x10', 'd10']);
-    var base = String(rng.int(2, 9) * 10 + rng.pick([0, rng.int(1, 9)])) + '00000' + (lv >= 2 ? '0' : '');
-    var ans = mode === 'x10' ? base + '0' : mode === 'x100' ? base + '00' : base.slice(0, -1);
-    var label = mode === 'x10' ? '10ばい' : mode === 'x100' ? '100ばい' : '10ぶんの1';
+    var mode = rng.pick(lv >= 2 ? ['x100', 'd10', 'd100'] : ['x10', 'x100', 'd10']);
+    var base = String(lv >= 2 ? rng.int(102, 989) : rng.int(21, 98)) + '00000' + (lv >= 2 ? '00' : '');
+    var ans = mode === 'x10' ? base + '0' : mode === 'x100' ? base + '00' : base.slice(0, mode === 'd100' ? -2 : -1);
+    var label = mode === 'x10' ? '10ばい' : mode === 'x100' ? '100ばい' : mode === 'd100' ? '100ぶんの1' : '10ぶんの1';
     var q = { text: SD.bigWords(base) + ' を ' + label + 'に した かずは どれかな？', explain: [] };
     var all = [base + '0', base + '00', base.slice(0, -1), base.slice(0, -2), base + '000'].map(SD.bigWords);
     choiceQ(rng, q, SD.bigWords(ans), all);
     q.explain = [
-      mode === 'd10' ? '10ぶんの1に すると、くらいが 1つ さがるよ（すうじの みぎの 0が 1つ へる）。' : '10ばい すると くらいが 1つ あがるよ（0が 1つ ふえる）。' + (mode === 'x100' ? ' 100ばいなら 2つ あがるよ。' : ''),
+      mode[0] === 'd' ? '10ぶんの1に すると、くらいが 1つ さがるよ（すうじの みぎの 0が 1つ へる）。' + (mode === 'd100' ? ' 100ぶんの1なら 2つ さがるよ。' : '') : '10ばい すると くらいが 1つ あがるよ（0が 1つ ふえる）。' + (mode === 'x100' ? ' 100ばいなら 2つ あがるよ。' : ''),
       'こたえは ' + SD.bigWords(ans) + ' だよ。'
     ];
     return q;
@@ -146,7 +143,7 @@
       q.explain = ['1ちょう は 10000おく だよ。', a + 'ちょう を ' + (a - 1) + 'ちょう と 10000おく に わけて かんがえよう。', '10000おく − ' + b + 'おく ＝ ' + (10000 - b) + 'おく。こたえは ' + ans + ' だよ。'];
       return q;
     }
-    a = rng.int(12, 89); b = rng.int(11, 79);
+    a = rng.int(235, 989); b = rng.int(128, 879);
     if (op === '-' && b > a) { var tt = a; a = b; b = tt; }
     if (op === '-' && a === b) a += 7;
     var v = op === '+' ? a + b : a - b;
@@ -157,7 +154,7 @@
   });
 
   reg('big_mul0', 'big', 100, function (rng) {
-    var a = rng.int(2, 9), b = rng.int(2, 9), za = rng.int(1, 3), zb = rng.int(2, 3);
+    var a = rng.int(13, 49), b = rng.int(3, 9), za = rng.int(1, 3), zb = rng.int(2, 3);
     var A = a * Math.pow(10, za), B = b * Math.pow(10, zb);
     var v = A * B;
     var q = { text: A + ' × ' + B + ' を けいさん しよう。', explain: [] };
@@ -167,7 +164,7 @@
   });
 
   reg('big_mul3', 'big', 210, function (rng, lv) {
-    var a = rng.int(102, 489), b = lv >= 2 ? rng.int(203, 389) : rng.int(2, 9) * 100 + rng.int(11, 49);
+    var a = lv >= 2 ? rng.int(256, 879) : rng.int(124, 589), b = lv >= 2 ? rng.int(203, 789) : rng.int(2, 9) * 100 + rng.int(11, 49);
     var v = a * b;
     var bs = String(b);
     var q = { text: a + ' × ' + b + ' を ひっさんで けいさん しよう。', explain: [] };
@@ -185,7 +182,7 @@
   reg('big_word', 'big', 130, function (rng) {
     var t = rng.int(0, 2), q, v;
     if (t === 0) {
-      var a = rng.int(12, 48), b = rng.int(11, 39);
+      var a = rng.int(1250, 4890), b = rng.int(1120, 3960);
       v = a + b;
       q = { text: 'ある くにの こめの とれだかは、ことし ' + a + 'おく kg、きょねん ' + b + 'おく kg でした。2ねん ぶん あわせて なんおく kg かな？', explain: ['「おく」が いくつ ぶんか で かんがえるよ。', a + ' ＋ ' + b + ' ＝ ' + v + ' だから、' + v + 'おく kg だよ。'] };
       numQ(q, v, 'おく kg');
@@ -213,12 +210,12 @@
     var labels = [], vals = [];
     var n = 7;
     var start = hours ? 9 : rng.int(1, 6);
-    var v = hours ? rng.int(4, 8) * 2 : rng.int(2, 5) * 2;
+    var v = hours ? rng.int(8, 15) : rng.int(4, 10);
     var peak = rng.int(2, 4);
     for (var i = 0; i < n; i++) {
       labels.push(hours ? (start + i) + 'じ' : (start + i) + 'がつ');
       vals.push(v);
-      var d = i < peak ? rng.pick([2, 4, 6]) : rng.pick([-2, -4, 0, -2]);
+      var d = i < peak ? rng.pick([1, 2, 3, 4, 5]) : rng.pick([-1, -2, -3, -4, 0]);
       v = Math.max(2, Math.min(28, v + d));
     }
     return { labels: labels, values: vals, hours: hours };
@@ -227,12 +224,22 @@
     return F.lineGraph({ labels: d.labels, values: d.values, unit: 'ど', yMax: 30, yStep: 2, title: d.hours ? '1にちの きおん' : 'つきごとの きおん' });
   }
 
-  reg('graph_read', 'graph', 100, function (rng) {
+  reg('graph_read', 'graph', 110, function (rng) {
     var d = tempData(rng);
-    var i = rng.int(0, d.labels.length - 1);
-    var q = { text: 'おれせんグラフを みて こたえよう。' + d.labels[i] + 'の きおんは なんど かな？', fig: graphFig(d), explain: [] };
-    numQ(q, d.values[i], 'ど');
-    q.explain = ['よこの じくで ' + d.labels[i] + ' を さがして、てんの たかさを みよう。', 'たての じくの 1めもりは 2ど だよ。', 'こたえは ' + d.values[i] + 'ど だよ。'];
+    var i = rng.int(0, d.labels.length - 2), j = rng.int(i + 1, d.labels.length - 1);
+    var guard = 0;
+    while (d.values[i] === d.values[j] && guard++ < 20) { i = rng.int(0, d.labels.length - 2); j = rng.int(i + 1, d.labels.length - 1); }
+    var x = d.values[i], y = d.values[j], q;
+    var tip = 'たての じくの 1めもりは 2ど。めもりの まんなかは 1ど ぶん だよ。';
+    if (rng.chance(0.35)) {
+      q = { text: 'おれせんグラフを みて こたえよう。' + d.labels[i] + 'の きおんは なんど かな？', fig: graphFig(d), explain: [] };
+      numQ(q, x, 'ど');
+      q.explain = ['よこの じくで ' + d.labels[i] + ' を さがして、てんの たかさを みよう。', tip, 'こたえは ' + x + 'ど だよ。'];
+    } else {
+      q = { text: 'おれせんグラフを みて こたえよう。' + d.labels[i] + 'と ' + d.labels[j] + 'の きおんの ちがいは なんど かな？', fig: graphFig(d), explain: [] };
+      numQ(q, Math.abs(x - y), 'ど');
+      q.explain = [tip, d.labels[i] + 'は ' + x + 'ど、' + d.labels[j] + 'は ' + y + 'ど だよ。', Math.max(x, y) + ' − ' + Math.min(x, y) + ' ＝ ' + Math.abs(x - y) + 'ど'];
+    }
     return q;
   });
 
@@ -279,8 +286,7 @@
      3. わりざんの ひっさん①（1けたで わる）
      ===================================================== */
   reg('div1_tens', 'div1', 70, function (rng, lv) {
-    var d = rng.int(2, 9), qv = rng.int(2, 9) * (lv >= 2 && rng.chance(0.5) ? 100 : 10);
-    if (lv >= 2 && rng.chance(0.4)) qv = rng.int(11, 30) * 10;
+    var d = rng.int(2, 9), qv = lv >= 2 ? rng.int(12, 89) * rng.pick([10, 100]) : rng.int(6, 29) * 10;
     var a = d * qv;
     var q = { text: a + ' ÷ ' + d + ' を けいさん しよう。', explain: [] };
     numQ(q, qv);
@@ -305,7 +311,7 @@
   SD.divSteps = divSteps;
 
   reg('div1_2d', 'div1', 120, function (rng, lv) {
-    var d = rng.int(2, 9), qv, r;
+    var d = rng.int(3, 8), qv, r;
     if (lv <= 1) { qv = rng.int(11, Math.floor(99 / d)); r = 0; }
     else { qv = rng.int(Math.max(10, Math.ceil(10 / d)), Math.floor((99 - d + 1) / d)); r = rng.int(1, d - 1); }
     if (qv < 10) qv = 10 + rng.int(0, 3);
@@ -319,20 +325,21 @@
   });
 
   reg('div1_3d', 'div1', 150, function (rng, lv) {
-    var d = rng.int(2, 9), qv = lv >= 2 ? rng.int(Math.ceil(100 / d), Math.floor(999 / d)) : rng.int(Math.max(100, Math.ceil(100 / d)), Math.floor(999 / d));
+    var top = lv >= 2 && rng.chance(0.5) ? 9999 : 999; // むずかしい ほうは 4けた÷1けたも
+    var d = rng.int(3, 9), qv = lv >= 2 ? rng.int(Math.ceil((top + 1) / 10 / d), Math.floor(top / d)) : rng.int(Math.max(100, Math.ceil(100 / d)), Math.floor(999 / d));
     if (qv < 12) qv = 12;
     var r = rng.chance(0.6) ? rng.int(1, d - 1) : 0;
     var a = qv * d + r;
-    if (a > 999) { a = qv * d; r = 0; }
+    if (a > top) { a = qv * d; r = 0; }
     var q = { text: a + ' ÷ ' + d + ' を ひっさんで けいさん しよう。\nあまりが なければ、あまりに 0 を いれてね。', explain: [] };
     qrQ(q, qv, r);
     var st = divSteps(a, d);
-    q.explain = (qv < 100 ? ['ひゃくの くらいは ' + String(a)[0] + ' ÷ ' + d + ' が できないので、じゅうの くらいから たてるよ。'] : []).concat(st.steps).concat(['こたえは ' + qv + ' あまり ' + r + '。たしかめ：' + d + '×' + qv + '＋' + r + '＝' + a]);
+    q.explain = (a < 1000 && qv < 100 ? ['ひゃくの くらいは ' + String(a)[0] + ' ÷ ' + d + ' が できないので、じゅうの くらいから たてるよ。'] : []).concat(st.steps).concat(['こたえは ' + qv + ' あまり ' + r + '。たしかめ：' + d + '×' + qv + '＋' + r + '＝' + a]);
     return q;
   });
 
   reg('div1_check', 'div1', 100, function (rng) {
-    var d = rng.int(3, 9), qv = rng.int(12, 48), r = rng.int(1, d - 1);
+    var d = rng.int(4, 9), qv = rng.int(67, 198), r = rng.int(1, d - 1);
     var a = d * qv + r;
     var q = { text: 'ある かずを ' + d + ' で わると、こたえは ' + qv + ' で、あまりは ' + r + ' に なったよ。ある かずは いくつ かな？', explain: [] };
     numQ(q, a);
@@ -342,7 +349,7 @@
 
   reg('div1_word', 'div1', 150, function (rng, lv) {
     var kind = rng.pick(lv >= 2 ? ['share', 'ceil', 'floor'] : ['share', 'floor']);
-    var d = rng.int(3, 8), qv = rng.int(11, 24), r = rng.int(1, d - 1), a = d * qv + r;
+    var d = rng.int(3, 9), qv = lv >= 2 ? rng.int(34, 98) : rng.int(16, 48), r = rng.int(1, d - 1), a = d * qv + r;
     var q;
     if (kind === 'share') {
       var thing = rng.pick([['いろがみ', 'まい'], ['あめ', 'こ'], ['えんぴつ', 'ほん'], ['シール', 'まい']]);
@@ -362,7 +369,7 @@
   });
 
   reg('div1_times', 'div1', 100, function (rng) {
-    var d = rng.int(3, 9), k = rng.int(6, 23), a = d * k;
+    var d = rng.int(4, 9), k = rng.int(13, 48), a = d * k;
     var q = { text: 'あかい テープは ' + a + 'cm、あおい テープは ' + d + 'cm です。あかい テープの ながさは、あおい テープの なんばい かな？', explain: [] };
     numQ(q, k, 'ばい');
     q.explain = ['「なんばい」は わりざんで もとめるよ。', a + ' ÷ ' + d + ' ＝ ' + k + ' だから ' + k + 'ばい だよ。'];
@@ -382,8 +389,8 @@
   });
 
   reg('angle_reflex', 'angle', 100, function (rng) {
-    var sm = rng.int(4, 32) * 5;
-    if (sm === 90) sm = 100;
+    var sm = rng.int(22, 168);
+    if (sm === 90) sm = 97;
     var q = { text: 'あ の かくは なんど かな？（ちいさい ほうの かくは ' + sm + '° だよ）', fig: F.reflex(sm), explain: [] };
     numQ(q, 360 - sm, '°');
     q.explain = ['1まわりの かくは 360° だよ。', '360 − ' + sm + ' ＝ ' + (360 - sm) + ' で、' + (360 - sm) + '° だよ。'];
@@ -394,18 +401,18 @@
     var kind = rng.pick(['line', 'right', 'cross']);
     var q;
     if (kind === 'line') {
-      var a = rng.int(5, 33) * 5;
-      q = { text: 'まっすぐな せんの うえで、2つに わけた かくの かたほうが ' + a + '° です。もう かたほうの かくは なんど かな？', explain: [] };
-      numQ(q, 180 - a, '°');
-      q.explain = ['まっすぐな せん（はんかいてん）の かくは 180° だよ。', '180 − ' + a + ' ＝ ' + (180 - a) + '°'];
+      var a = rng.int(27, 78), a2 = rng.int(31, 84);
+      q = { text: 'まっすぐな せんの うえで、かくを 3つに わけました。2つの かくは ' + a + '° と ' + a2 + '° です。のこりの かくは なんど かな？', explain: [] };
+      numQ(q, 180 - a - a2, '°');
+      q.explain = ['まっすぐな せん（はんかいてん）の かくは 180° だよ。', '180 − ' + a + ' − ' + a2 + ' ＝ ' + (180 - a - a2) + '°'];
     } else if (kind === 'right') {
-      var n = rng.int(2, 4);
-      q = { text: 'ちょっかく ' + n + 'つ ぶんの かくは なんど かな？', explain: [] };
-      numQ(q, 90 * n, '°');
-      q.explain = ['ちょっかくは 90° だよ。', '90 × ' + n + ' ＝ ' + (90 * n) + '°'];
+      var n = rng.int(2, 3), ex = rng.int(12, 78);
+      q = { text: 'ちょっかく ' + n + 'つ ぶんの かくより ' + ex + '° 大きい かくは なんど かな？', explain: [] };
+      numQ(q, 90 * n + ex, '°');
+      q.explain = ['ちょっかくは 90° だよ。', '90 × ' + n + ' ＋ ' + ex + ' ＝ ' + (90 * n + ex) + '°'];
     } else {
-      var b = rng.int(5, 16) * 5;
-      var opp = rng.chance(0.5);
+      var b = rng.int(26, 83);
+      var opp = rng.chance(0.3);
       q = { text: '2ほんの まっすぐな せんが まじわって います。1つの かくが ' + b + '° の とき、' + (opp ? 'むかいあう' : 'となりの') + ' かくは なんど かな？', explain: [] };
       numQ(q, opp ? b : 180 - b, '°');
       q.explain = opp ? ['むかいあう かくは おなじ 大きさに なるよ。', 'こたえは ' + b + '° だよ。'] : ['となりの かくと あわせると まっすぐ（180°）に なるよ。', '180 − ' + b + ' ＝ ' + (180 - b) + '°'];
@@ -413,13 +420,20 @@
     return q;
   });
 
-  reg('angle_ruler', 'angle', 90, function (rng) {
-    var pairs = [[45, 30, '+'], [45, 60, '+'], [90, 30, '+'], [90, 45, '+'], [90, 60, '+'], [45, 30, '-'], [60, 45, '-'], [90, 30, '-'], [90, 45, '-'], [30, 60, '+']];
-    var p = rng.pick(pairs);
-    var v = p[2] === '+' ? p[0] + p[1] : p[0] - p[1];
-    var q = { text: '2まいの さんかくじょうぎの かく（30°・45°・60°・90°）を つかうよ。' + p[0] + '° の かくに ' + p[1] + '° の かくを ' + (p[2] === '+' ? 'あわせた（たした）' : 'かさねて へらした（ひいた）') + ' かくは なんど かな？', explain: [] };
+  reg('angle_ruler', 'angle', 100, function (rng) {
+    var q, v, A = [30, 45, 60, 90];
+    if (rng.chance(0.5)) {
+      var pairs = [[45, 30, '+'], [45, 60, '+'], [90, 30, '+'], [90, 45, '+'], [90, 60, '+'], [45, 30, '-'], [60, 45, '-'], [90, 30, '-'], [90, 45, '-'], [30, 60, '+']];
+      var p = rng.pick(pairs);
+      v = p[2] === '+' ? p[0] + p[1] : p[0] - p[1];
+      q = { text: '2まいの さんかくじょうぎの かく（30°・45°・60°・90°）を つかうよ。' + p[0] + '° の かくに ' + p[1] + '° の かくを ' + (p[2] === '+' ? 'あわせた（たした）' : 'かさねて へらした（ひいた）') + ' かくは なんど かな？', explain: [] };
+      q.explain = [p[0] + ' ' + (p[2] === '+' ? '＋' : '−') + ' ' + p[1] + ' ＝ ' + v + '° だよ。'];
+    } else {
+      var a = rng.pick(A), b = rng.pick([30, 45, 60]);
+      v = 180 - a - b;
+      q = { text: 'まっすぐな せんの うえに、さんかくじょうぎの ' + a + '° の かくと ' + b + '° の かくを、かさならない ように ならべました。あいだに のこった かくは なんど かな？', explain: ['まっすぐな せんの かくは 180° だよ。', '180 −（' + a + ' ＋ ' + b + '）＝ ' + v + '°'] };
+    }
     numQ(q, v, '°');
-    q.explain = [p[0] + ' ' + (p[2] === '+' ? '＋' : '−') + ' ' + p[1] + ' ＝ ' + v + '° だよ。'];
     return q;
   });
 
@@ -440,17 +454,17 @@
   reg('dec_compose', 'dec', 90, function (rng) {
     var q, v;
     if (rng.chance(0.5)) {
-      var a = rng.int(1, 9), b = rng.int(0, 9), c = rng.int(1, 9);
+      var a = rng.int(1, 9), b = rng.int(11, 28), c = rng.int(1, 9);
       v = SD.dec(a + b / 10 + c / 100);
       q = { text: '1を ' + a + 'こ、0.1を ' + b + 'こ、0.01を ' + c + 'こ あわせた かずは いくつ かな？', explain: [] };
       numQ(q, v);
       q.explain = ['1が ' + a + 'こで ' + a + '、0.1が ' + b + 'こで ' + SD.dec(b / 10) + '、0.01が ' + c + 'こで ' + SD.dec(c / 100) + '。', 'あわせて ' + v + ' だよ。'];
     } else {
-      var n = rng.int(105, 989);
-      v = SD.dec(n / 100);
-      q = { text: '0.01を ' + n + 'こ あつめた かずは いくつ かな？', explain: [] };
+      var n = rng.int(1005, 9899);
+      v = SD.dec(n / 1000);
+      q = { text: '0.001を ' + n + 'こ あつめた かずは いくつ かな？', explain: [] };
       numQ(q, v);
-      q.explain = ['0.01が 100こで 1 だよ。', n + 'こ は ' + v + ' に なるよ。'];
+      q.explain = ['0.001が 1000こで 1 だよ。', n + 'こ は ' + v + ' に なるよ。'];
     }
     return q;
   });
@@ -469,8 +483,9 @@
 
   reg('dec_add', 'dec', 100, function (rng, lv) {
     var a, b;
-    if (lv <= 1) { a = rng.int(111, 499) / 100; b = rng.int(111, 499) / 100; }
-    else if (lv === 2) { a = rng.int(11, 79) / 10; b = rng.int(111, 599) / 100; }
+    if (lv <= 1) { a = rng.int(256, 989) / 100; b = rng.int(178, 899) / 100; }
+    else if (lv === 2) { a = rng.int(125, 479) / 10; b = rng.int(167, 989) / 100; }
+    else if (rng.chance(0.6)) { a = rng.int(1256, 7899) / 1000; b = rng.int(145, 989) / 100; }
     else { a = rng.int(101, 699) / 100; b = rng.int(1, 9) - a % 1 + rng.int(1, 4); b = Math.round(b * 100) / 100; }
     var v = SD.dec(a + b);
     var q = { text: SD.dec(a) + ' ＋ ' + SD.dec(b) + ' を けいさん しよう。', explain: [] };
@@ -481,13 +496,13 @@
 
   reg('dec_sub', 'dec', 100, function (rng, lv) {
     var a, b;
-    if (lv <= 1) { a = rng.int(500, 899) / 100; b = rng.int(111, 499) / 100; }
-    else if (lv === 2) { a = rng.int(3, 9); b = rng.int(101, a * 100 - 50) / 100; }
-    else { a = rng.int(31, 89) / 10; b = rng.int(101, Math.floor(a * 100) - 20) / 100; }
+    if (lv <= 1) { a = rng.int(601, 984) / 100; b = rng.int(158, 589) / 100; }
+    else if (lv === 2) { a = rng.int(5, 20); b = rng.int(101, a * 100 - 50) / 100; }
+    else { a = rng.int(41, 89) / 10; b = rng.int(1011, Math.round(a * 1000) - 200) / 1000; }
     var v = SD.dec(a - b);
     var q = { text: SD.dec(a) + ' − ' + SD.dec(b) + ' を けいさん しよう。', explain: [] };
     numQ(q, v);
-    q.explain = ['しょうすうてんの いちを そろえて かこう。' + (String(SD.dec(a)).length < String(SD.dec(b)).length ? ' ' + SD.dec(a) + ' は ' + a.toFixed(2) + ' と かんがえると いいよ。' : ''), 'おなじ くらいどうしを ひくよ。こたえは ' + v + ' だよ。'];
+    q.explain = ['しょうすうてんの いちを そろえて かこう。' + (String(SD.dec(a)).length < String(SD.dec(b)).length ? ' ' + SD.dec(a) + ' は ' + a.toFixed((SD.dec(b).split('.')[1] || '').length) + ' と かんがえると いいよ。' : ''), 'おなじ くらいどうしを ひくよ。こたえは ' + v + ' だよ。'];
     return q;
   });
 
@@ -513,23 +528,23 @@
     return q;
   });
 
-  reg('dec_word', 'dec', 120, function (rng) {
+  reg('dec_word', 'dec', 150, function (rng) { // 2つの しきが いる もんだい
     var kind = rng.pick(['add', 'sub', 'remain']);
-    var q, v;
+    var q, v, a, b, c, m;
     if (kind === 'add') {
-      var a = rng.int(11, 39) / 10, b = rng.int(105, 295) / 100;
-      v = SD.dec(a + b);
-      q = { text: 'ジュースが おおきい ペットボトルに ' + SD.dec(a) + 'L、ちいさい ペットボトルに ' + SD.dec(b) + 'L あります。あわせて なんL かな？', explain: ['しき：' + SD.dec(a) + ' ＋ ' + SD.dec(b), 'こたえは ' + v + 'L だよ。'] };
+      a = rng.int(11, 39) / 10; b = rng.int(105, 295) / 100; c = rng.int(25, 145) / 100;
+      m = SD.dec(a + b); v = SD.dec(a + b - c);
+      q = { text: 'ジュースが おおきい ペットボトルに ' + SD.dec(a) + 'L、ちいさい ペットボトルに ' + SD.dec(b) + 'L あります。みんなで ' + SD.dec(c) + 'L のむと、のこりは なんL かな？', explain: ['あわせて ' + SD.dec(a) + ' ＋ ' + SD.dec(b) + ' ＝ ' + m + 'L', m + ' − ' + SD.dec(c) + ' ＝ ' + v, 'こたえは ' + v + 'L だよ。'] };
       numQ(q, v, 'L');
     } else if (kind === 'sub') {
-      var c = rng.int(21, 49) / 10, d = rng.int(105, Math.floor(c * 100) - 30) / 100;
-      v = SD.dec(c - d);
-      q = { text: 'リボンが ' + SD.dec(c) + 'm あります。' + SD.dec(d) + 'm つかうと、のこりは なんm かな？', explain: ['しき：' + SD.dec(c) + ' − ' + SD.dec(d), 'こたえは ' + v + 'm だよ。'] };
+      a = rng.int(41, 79) / 10; b = rng.int(105, 219) / 100; c = rng.int(35, 159) / 100;
+      m = SD.dec(b + c); v = SD.dec(a - b - c);
+      q = { text: 'リボンが ' + SD.dec(a) + 'm あります。あねが ' + SD.dec(b) + 'm、いもうとが ' + SD.dec(c) + 'm つかうと、のこりは なんm かな？', explain: ['つかった ぶんは ' + SD.dec(b) + ' ＋ ' + SD.dec(c) + ' ＝ ' + m + 'm', SD.dec(a) + ' − ' + m + ' ＝ ' + v, 'こたえは ' + v + 'm だよ。'] };
       numQ(q, v, 'm');
     } else {
-      var e = rng.int(2, 4), f = rng.int(105, e * 100 - 40) / 100;
-      v = SD.dec(e - f);
-      q = { text: 'にもつの おもさを ' + e + 'kg までに したいです。いま ' + SD.dec(f) + 'kg です。あと なんkg いれられる かな？', explain: ['しき：' + e + ' − ' + SD.dec(f), e + ' は ' + e + '.00 と かんがえて ひくよ。こたえは ' + v + 'kg だよ。'] };
+      a = rng.int(5, 9); b = rng.int(125, 289) / 100; c = rng.int(305, 1750);
+      m = SD.dec(b + c / 1000); v = SD.dec(a - b - c / 1000);
+      q = { text: 'にもつを ' + a + 'kg までに したいです。' + SD.dec(b) + 'kg の ほんと ' + c + 'g の みずを いれました。あと なんkg いれられる かな？', explain: [c + 'g ＝ ' + SD.dec(c / 1000) + 'kg', SD.dec(b) + ' ＋ ' + SD.dec(c / 1000) + ' ＝ ' + m + 'kg', a + ' − ' + m + ' ＝ ' + v + 'kg だよ。'] };
       numQ(q, v, 'kg');
     }
     return q;
@@ -539,8 +554,8 @@
      6. わりざんの ひっさん②（2けたで わる）
      ===================================================== */
   reg('div2_tens', 'div2', 90, function (rng, lv) {
-    var d = rng.int(2, 9) * 10, qv = rng.int(2, 9);
-    var r = lv >= 2 && rng.chance(0.6) ? rng.int(1, d / 10 - 1) * 10 : 0;
+    var d = rng.int(3, 9) * 10, qv = lv >= 2 ? rng.int(6, 29) : rng.int(4, 15);
+    var r = lv >= 2 && rng.chance(0.85) ? rng.int(1, d / 10 - 1) * 10 : 0;
     var a = d * qv + r;
     var q = { text: a + ' ÷ ' + d + ' を けいさん しよう。' + (lv >= 2 ? '\nあまりが なければ、あまりに 0 を いれてね。' : ''), explain: [] };
     if (lv >= 2) qrQ(q, qv, r); else numQ(q, qv);
@@ -553,8 +568,8 @@
     var guard = 0;
     do {
       if (lv <= 1) { d = rng.int(12, 39); qv = rng.int(2, Math.floor(99 / d)); }
-      else if (lv === 2) { d = rng.int(13, 68); qv = rng.int(Math.max(2, Math.ceil(100 / d)), 9); }
-      else { d = rng.int(12, 39); qv = rng.int(11, Math.floor(999 / d)); }
+      else if (lv === 2) { d = rng.int(24, 89); qv = rng.int(Math.max(2, Math.ceil(100 / d)), 9); }
+      else { d = rng.int(14, 58); qv = rng.int(11, Math.floor(999 / d)); }
       r = rng.chance(0.6) ? rng.int(1, d - 1) : 0;
       a = d * qv + r;
     } while ((a > (lv <= 1 ? 99 : 999) || a < 10 || d % 10 === 0) && guard++ < 50);
@@ -584,7 +599,7 @@
 
   reg('div2_word', 'div2', 170, function (rng, lv) {
     var kind = rng.pick(['box', 'buy', 'ceil']);
-    var d = rng.int(12, 36), qv = rng.int(lv >= 2 ? 11 : 3, lv >= 2 ? 25 : 9), r = rng.int(1, d - 1), a = d * qv + r;
+    var d = rng.int(12, 36), qv = rng.int(lv >= 2 ? 14 : 6, lv >= 2 ? 38 : 18), r = rng.int(1, d - 1), a = d * qv + r;
     var q;
     if (kind === 'box') {
       q = { text: 'えんぴつが ' + a + 'ほん あります。1はこに ' + d + 'ほんずつ いれると、なんはこ できて なんぼん あまる かな？', explain: ['しき：' + a + ' ÷ ' + d, a + ' ÷ ' + d + ' ＝ ' + qv + ' あまり ' + r, qv + 'はこ できて、' + r + 'ほん あまるよ。'] };
@@ -600,7 +615,7 @@
   });
 
   reg('div2_check', 'div2', 110, function (rng) {
-    var d = rng.int(12, 38), qv = rng.int(6, 29), r = rng.int(1, d - 1);
+    var d = rng.int(16, 48), qv = rng.int(14, 39), r = rng.int(1, d - 1);
     var a = d * qv + r;
     var q = { text: '□ ÷ ' + d + ' ＝ ' + qv + ' あまり ' + r + ' の □に はいる かずは いくつ かな？', explain: ['「わる かず × こたえ ＋ あまり」で もとめるよ。', d + ' × ' + qv + ' ＋ ' + r + ' ＝ ' + a] };
     numQ(q, a);
@@ -652,13 +667,13 @@
     var kind = rng.pick(['sum', 'mul']);
     var q;
     if (kind === 'sum') {
-      var ps = [rng.int(105, 495), rng.int(105, 495), rng.int(105, 495)].map(function (x) { return x % 100 === 50 ? x + 3 : x; });
+      var ps = [rng.int(1050, 4950), rng.int(310, 990), rng.int(310, 2950)].map(function (x) { return x % 100 === 50 ? x + 3 : x; });
       var rs = ps.map(function (x) { return roundTo(x, 100); });
       var v = rs[0] + rs[1] + rs[2];
       q = { text: ps[0] + 'えん、' + ps[1] + 'えん、' + ps[2] + 'えんの 3つの しなものを かいます。それぞれ ひゃくの くらいまでの がいすうに して、だいきんを みつもると やく なんえん かな？', explain: ['それぞれ がいすうに すると ' + rs.join('えん、') + 'えん。', 'たすと ' + rs.join(' ＋ ') + ' ＝ ' + v + ' で、やく ' + v + 'えん だよ。'] };
       numQ(q, v, 'えん');
     } else {
-      var a = rng.int(2, 9) * 100 + rng.pick([-3, -2, -1, 1, 2, 3, 4]), b = rng.int(2, 9) * 10 + rng.pick([-2, -1, 1, 2, 3]);
+      var a = rng.int(151, 949), b = rng.int(16, 94);
       var ra = roundTo(a, 100), rb = roundTo(b, 10);
       q = { text: '1こ ' + a + 'えんの ものを ' + b + 'こ かいます。それぞれ うえから 1けたの がいすうに して みつもると、やく なんえん かな？', explain: ['' + a + ' は やく ' + ra + '、' + b + ' は やく ' + rb + '。', ra + ' × ' + rb + ' ＝ ' + (ra * rb) + ' で、やく ' + (ra * rb) + 'えん だよ。'] };
       numQ(q, ra * rb, 'えん');
@@ -671,12 +686,13 @@
      ===================================================== */
   reg('rule_order', 'rule', 90, function (rng, lv) {
     var a, b, c, d, txt, v, ex;
-    var form = lv <= 1 ? rng.pick([0, 1]) : lv === 2 ? rng.pick([2, 3, 4]) : rng.pick([5, 6]);
-    if (form === 0) { a = rng.int(10, 50); b = rng.int(2, 9); c = rng.int(2, 9); txt = a + ' ＋ ' + b + ' × ' + c; v = a + b * c; ex = ['かけざんを さきに：' + b + '×' + c + '＝' + (b * c), a + '＋' + (b * c) + '＝' + v]; }
-    else if (form === 1) { b = rng.int(2, 9); c = rng.int(2, 9); a = b * c + rng.int(1, 30); txt = a + ' − ' + (b * c) + ' ÷ ' + c; v = a - b; ex = ['わりざんを さきに：' + (b * c) + '÷' + c + '＝' + b, a + '−' + b + '＝' + v]; }
-    else if (form === 2) { a = rng.int(10, 40); b = rng.int(2, 20); c = rng.int(2, 6); txt = '（' + a + ' ＋ ' + b + '）× ' + c; v = (a + b) * c; ex = ['（ ）の なかを さきに：' + a + '＋' + b + '＝' + (a + b), (a + b) + '×' + c + '＝' + v]; }
-    else if (form === 3) { c = rng.int(2, 9); a = rng.int(5, 15); b = rng.int(1, a - 1); var tot = c * a; txt = (tot) + ' ÷（' + (a + b) + ' − ' + b + '）'; v = c; ex = ['（ ）の なかを さきに：' + (a + b) + '−' + b + '＝' + a, tot + '÷' + a + '＝' + c]; }
-    else if (form === 4) { a = rng.int(3, 9); b = rng.int(10, 20); c = rng.int(1, 9); txt = a + ' ×（' + b + ' − ' + c + '）'; v = a * (b - c); ex = ['（ ）の なかを さきに：' + b + '−' + c + '＝' + (b - c), a + '×' + (b - c) + '＝' + v]; }
+    var form = lv <= 1 ? rng.pick([0, 1]) : lv === 2 ? rng.pick([2, 3, 4]) : rng.pick([5, 6, 7, 7]);
+    if (form === 0) { a = rng.int(10, 50); b = rng.int(2, 9); c = rng.int(2, 9); d = rng.int(2, 9); txt = a + ' ＋ ' + b + ' × ' + c + ' − ' + d; v = a + b * c - d; ex = ['かけざんを さきに：' + b + '×' + c + '＝' + (b * c), a + '＋' + (b * c) + '−' + d + '＝' + v]; }
+    else if (form === 1) { b = rng.int(2, 9); c = rng.int(2, 9); a = b * c + rng.int(1, 30); d = rng.int(11, 39); txt = a + ' − ' + (b * c) + ' ÷ ' + c + ' ＋ ' + d; v = a - b + d; ex = ['わりざんを さきに：' + (b * c) + '÷' + c + '＝' + b, a + '−' + b + '＋' + d + '＝' + v]; }
+    else if (form === 2) { a = rng.int(18, 67); b = rng.int(14, 38); c = rng.int(3, 9); txt = '（' + a + ' ＋ ' + b + '）× ' + c; v = (a + b) * c; ex = ['（ ）の なかを さきに：' + a + '＋' + b + '＝' + (a + b), (a + b) + '×' + c + '＝' + v]; }
+    else if (form === 3) { c = rng.int(6, 18); a = rng.int(6, 15); b = rng.int(3, 25); var tot = c * a; txt = (tot) + ' ÷（' + (a + b) + ' − ' + b + '）'; v = c; ex = ['（ ）の なかを さきに：' + (a + b) + '−' + b + '＝' + a, tot + '÷' + a + '＝' + c]; }
+    else if (form === 4) { a = rng.int(6, 19); b = rng.int(24, 45); c = rng.int(6, 18); txt = a + ' ×（' + b + ' − ' + c + '）'; v = a * (b - c); ex = ['（ ）の なかを さきに：' + b + '−' + c + '＝' + (b - c), a + '×' + (b - c) + '＝' + v]; }
+    else if (form === 7) { a = rng.int(12, 36); b = rng.int(5, 18); c = rng.int(3, 8); d = rng.int(3, 9); var w7 = rng.int(4, 12); txt = '（' + a + ' ＋ ' + b + '）× ' + c + ' − ' + (w7 * d) + ' ÷ ' + d; v = (a + b) * c - w7; ex = ['（ ）の なか：' + a + '＋' + b + '＝' + (a + b), 'かけざんと わりざん：' + (a + b) + '×' + c + '＝' + ((a + b) * c) + '、' + (w7 * d) + '÷' + d + '＝' + w7, 'さいごに ' + ((a + b) * c) + '−' + w7 + '＝' + v]; }
     else if (form === 5) { a = rng.int(3, 9); b = rng.int(3, 9); d = rng.int(2, 6); c = d * rng.int(2, 6); txt = a + ' × ' + b + ' − ' + c + ' ÷ ' + d; v = a * b - c / d; if (v < 0) { v = a * b + c / d; txt = a + ' × ' + b + ' ＋ ' + c + ' ÷ ' + d; } ex = ['かけざんと わりざんを さきに：' + a + '×' + b + '＝' + (a * b) + '、' + c + '÷' + d + '＝' + (c / d), 'さいごに ' + (a * b) + (txt.indexOf('＋') >= 0 ? '＋' : '−') + (c / d) + '＝' + v]; }
     else { a = rng.int(20, 60); b = rng.int(2, 9); c = rng.int(2, 5); d = rng.int(1, 9); txt = a + ' −（' + b + ' ＋ ' + d + '）× ' + c; v = a - (b + d) * c; if (v < 0) { a += (b + d) * c; v = a - (b + d) * c; txt = a + ' −（' + b + ' ＋ ' + d + '）× ' + c; } ex = ['（ ）の なか：' + b + '＋' + d + '＝' + (b + d), 'かけざん：' + (b + d) + '×' + c + '＝' + ((b + d) * c), 'さいごに ' + a + '−' + ((b + d) * c) + '＝' + v]; }
     var q = { text: txt + ' を けいさん しよう。', explain: ['じゅんばん：（ ）の なか → かけざん・わりざん → たしざん・ひきざん'].concat(ex) };
@@ -707,7 +723,7 @@
     var t = rng.int(0, 3);
     var q, v;
     if (t === 0) { var k = rng.int(3, 19); v = 25 * 4 * k; q = { text: '25 × ' + (4 * k) + ' を くふうして けいさん しよう。', explain: [(4 * k) + ' を 4 × ' + k + ' と かんがえるよ。', '25 × 4 ＝ 100、100 × ' + k + ' ＝ ' + v] }; }
-    else if (t === 1) { var m = rng.int(3, 9), n = rng.pick([98, 99, 102, 101, 198, 199]); v = n * m; var base = Math.round(n / 100) * 100, diff = n - base; q = { text: n + ' × ' + m + ' を くふうして けいさん しよう。', explain: [n + ' を（' + base + (diff < 0 ? ' − ' + (-diff) : ' ＋ ' + diff) + '）と かんがえるよ。', base + '×' + m + '＝' + (base * m) + '、' + Math.abs(diff) + '×' + m + '＝' + (Math.abs(diff) * m), (base * m) + (diff < 0 ? '−' : '＋') + (Math.abs(diff) * m) + '＝' + v] }; }
+    else if (t === 1) { var m = rng.int(6, 25), n = rng.pick([98, 99, 102, 101, 198, 199]); v = n * m; var base = Math.round(n / 100) * 100, diff = n - base; q = { text: n + ' × ' + m + ' を くふうして けいさん しよう。', explain: [n + ' を（' + base + (diff < 0 ? ' − ' + (-diff) : ' ＋ ' + diff) + '）と かんがえるよ。', base + '×' + m + '＝' + (base * m) + '、' + Math.abs(diff) + '×' + m + '＝' + (Math.abs(diff) * m), (base * m) + (diff < 0 ? '−' : '＋') + (Math.abs(diff) * m) + '＝' + v] }; }
     else if (t === 2) { var a = rng.int(11, 89), b = 100 - a, c = rng.int(12, 88); v = a + c + b; q = { text: a + ' ＋ ' + c + ' ＋ ' + b + ' を くふうして けいさん しよう。', explain: [a + ' と ' + b + ' を さきに たすと 100 に なるよ。', '100 ＋ ' + c + ' ＝ ' + v] }; }
     else { var p = rng.int(11, 49), r2 = rng.int(2, 9); v = p * r2 + (100 - p) * r2; q = { text: p + ' × ' + r2 + ' ＋ ' + (100 - p) + ' × ' + r2 + ' を くふうして けいさん しよう。', explain: ['（' + p + ' ＋ ' + (100 - p) + '）× ' + r2 + ' と まとめられるよ。', '100 × ' + r2 + ' ＝ ' + v] }; }
     numQ(q, v);
@@ -719,7 +735,7 @@
     var a = rng.int(11, 39), b = rng.int(2, 9), c = rng.int(2, 9);
     if (t === 0) { q = { text: '（' + a + ' ＋ ' + b + '）× ' + c + ' ＝ ' + a + ' × ' + c + ' ＋ ' + b + ' × □ の □に はいる かずは？', explain: ['（ ）の なかの かずに、それぞれ ' + c + 'を かけるよ。', 'だから □ は ' + c + ' だよ。'] }; v = c; }
     else if (t === 1) { q = { text: a + ' × ' + c + ' ＋ ' + b + ' × ' + c + ' ＝（' + a + ' ＋ □）× ' + c + ' の □に はいる かずは？', explain: ['おなじ ' + c + ' を かけて いるので、まとめられるよ。', '□ は ' + b + ' だよ。'] }; v = b; }
-    else { q = { text: b + ' × ' + c + ' ＝ ' + c + ' × □ の □に はいる かずは？', explain: ['かけざんは かける じゅんばんを かえても こたえは おなじ だよ。', '□ は ' + b + ' だよ。'] }; v = b; }
+    else { q = { text: '（□ ＋ ' + b + '）× ' + c + ' ＝ ' + ((a + b) * c) + ' の □に はいる かずは？', explain: ['ぎゃくの じゅんに もどして かんがえるよ。（ ）の なかは ' + ((a + b) * c) + ' ÷ ' + c + ' ＝ ' + (a + b), '□ は ' + (a + b) + ' − ' + b + ' ＝ ' + a + ' だよ。'] }; v = a; }
     numQ(q, v);
     return q;
   });

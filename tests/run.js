@@ -67,8 +67,50 @@ function check(q) {
 /* べつの 計算で たしかめる */
 function nums(s) { return (s.match(/\d+(\.\d+)?/g) || []).map(Number); }
 function near(a, b) { return Math.abs(a - b) < 1e-9; }
+function fracExpr(s) { // 「2_1/5 ＋ 3/5 − 1_2/5」を 左から けいさん
+  var p = s.split(/ (＋|−) /), v = SD.fval(p[0]);
+  for (var i = 1; i < p.length; i += 2) v += (p[i] === '＋' ? 1 : -1) * SD.fval(p[i + 1]);
+  return v;
+}
 function verify(q) {
-  var m;
+  var m, n = nums(q.text.replace(/cm²|km²|m²/g, ''));
+  function want(v) { if (!near(+q.answer, v)) err('こたえが ちがう（' + v + ' の はず）', q); }
+  if (q.key === 'frac_fill') {
+    m = /^□ (＋|−) (\S+) ＝ (\S+) の/.exec(q.text);
+    if (!near(SD.fval(q.answer) + (m[1] === '＋' ? 1 : -1) * SD.fval(m[2]), SD.fval(m[3]))) err('□の ぶんすう', q);
+  }
+  if (q.key === 'frac_word2') {
+    m = q.text.match(/\d+_\d+\/\d+|\d+\/\d+/g).map(SD.fval);
+    if (!near(SD.fval(q.answer), /リボン/.test(q.text) ? m[0] - m[1] - m[2] : m[0] - m[1] + m[2])) err('ぶんすうの ぶんしょうだい', q);
+  }
+  if (q.key === 'frac_order') q.choices.forEach(function (c) {
+    var v = c.split(' → ').map(SD.fval);
+    if ((v[0] < v[1] && v[1] < v[2]) !== (c === q.answer)) err('ぶんすうの じゅんばん', q);
+  });
+  if (q.key === 'area_perim') want((n[0] / 2 - n[1]) * n[1]);
+  if (q.key === 'area_same') { want(n[0] * n[1] / n[2]); if (n[0] === n[2]) err('もとと おなじ かたち', q); }
+  if (q.key === 'area_tile') want(n[0] * 100 * n[1] * 100 / (n[3] * n[3]));
+  if (q.key === 'area_rect' && q.slot === 'area_rect:2') want(n[0] * n[1] * 100);
+  if (q.key === 'area_hole' || q.key === 'area_dent' || q.key === 'area_L') {
+    var L = (q.fig.match(/>\d+cm</g) || []).map(function (x) { return parseInt(x.slice(1), 10); });
+    if (q.key === 'area_hole') want(L[0] * L[1] - L[2] * L[3]);
+    else if (q.key === 'area_dent') want((L[0] + L[1] + L[2]) * L[4] - L[2] * L[3]);
+    else want(L[0] * L[1] - (L[0] - L[2]) * (L[1] - L[3]));
+  }
+  if (q.key === 'table2') {
+    var c = (q.fig.match(/<t[dh]>[^<]*<\/t[dh]>/g) || []).map(function (x) { return x.replace(/<[^>]+>/g, ''); }).slice(4);
+    var R = [0, 1, 2].map(function (i) { return c.slice(i * 4 + 1, i * 4 + 4); }), g = 0;
+    while (g++ < 5) [0, 1, 2].forEach(function (i) { // ごうけいの きまりだけで あなを うめる
+      [[[i, 0], [i, 1], [i, 2]], [[0, i], [1, i], [2, i]]].forEach(function (ln) {
+        var v = ln.map(function (p) { return R[p[0]][p[1]]; }), h = v.filter(function (x) { return !/^\d+$/.test(x); });
+        if (h.length !== 1) return;
+        var k = v.indexOf(h[0]), r = k === 2 ? +v[0] + +v[1] : +v[2] - +v[1 - k];
+        if (h[0] === 'ア') R.a = r;
+        R[ln[k][0]][ln[k][1]] = String(r);
+      });
+    });
+    want(R.a);
+  }
   if (/^(div1_2d|div1_3d|div2_basic|div2_tens)$/.test(q.key)) {
     m = /^(\d+) ÷ (\d+)/.exec(q.text);
     var a = +m[1], d = +m[2];
@@ -97,10 +139,8 @@ function verify(q) {
     if (+q.answer !== Math.round(+m[1] / unit) * unit) err('がいすう', q);
   }
   if (q.key === 'angle_reflex') { m = /ちいさい ほうの かくは (\d+)°/.exec(q.text); if (+q.answer !== 360 - +m[1]) err('かく', q); }
-  if (q.key === 'frac_add' || q.key === 'frac_sub') {
-    var parts = q.text.split(' を ')[0].split(/ (＋|−) /);
-    var lv = SD.fval(parts[0]), rv = SD.fval(parts[2]);
-    var want = parts[1] === '＋' ? lv + rv : lv - rv;
+  if (/^frac_(add|sub|three)$/.test(q.key)) {
+    var want = fracExpr(q.text.split(' を ')[0]);
     if (!near(SD.fval(q.answer), want)) err('ぶんすうの けいさん', q);
   }
   if (q.key === 'cube_net') {
@@ -129,8 +169,8 @@ function simulate(acc, seed) {
   var prog = {}, mistakes = [], doneDay = null, estMax = 0, estSum = 0, dup = 0, newCount = 0;
   for (var day = 1; day <= SD.TOTAL_DAYS; day++) {
     var picks = SD.pickDay(prog, mistakes, day);
-    var kinds = picks.map(function (p) { return p.kind; }).join(',');
-    if (kinds !== 'basic,basic,basic,applied,applied') err('かんたん3・おうよう2 に なって いない（' + day + 'にちめ）: ' + kinds);
+    var per = {}; picks.forEach(function (p) { var k = SD.typeOf(p.slot).unit; per[k] = (per[k] || 0) + 1; });
+    if (picks.length !== 5 || per.frac !== 1 || per.area !== 1) err('ぶんすう1・めんせき1・ほか3 に なって いない（' + day + 'にちめ）: ' + JSON.stringify(per));
     var units = picks.map(function (p) { return SD.typeOf(p.slot).unit; });
     var u = {}; units.forEach(function (x) { if (u[x]) dup++; u[x] = 1; });
     var qs = SD.buildDay(picks, day, 0);
@@ -155,6 +195,12 @@ console.log('しゅるい: ' + SD.TYPES.length + '（かんたん ' + SD.TYPES.f
   console.log('せいかいりつ ' + Math.round(acc * 100) + '%: ぜんぶ しょうか ' + (r.doneDay ? r.doneDay + 'にちめ' : 'まだ（' + Math.round(r.cov * 100) + '%）') +
     '、おなじ たんげんの かさなり ' + r.dup + 'かい/90にち、めやす へいきん ' + Math.round(r.est / 6) / 10 + 'ふん（さいだい ' + Math.round(r.estMax / 6) / 10 + '）、あたらしい もんだい ' + r.newCount + 'もん');
 });
+// 3) まえの 版の きろくが そのまま つかえる（しゅるいが きえない・しょうかりつが 0に ならない・えらびなおし）
+var OLD = fs.readFileSync(path.join(__dirname, 'old-slots.txt'), 'utf8').trim().split(/\s+/);
+OLD.forEach(function (s) { if (!SD.TYPE_BY_SLOT[s]) errors.push('まえの 版の しゅるいが ない: ' + s); });
+var all = {}; OLD.forEach(function (s) { all[s] = { seen: 3, ok: 3, last: '2027-01-02' }; });
+if (SD.totalCov(all) < 0.9) errors.push('まえの 版の きろくの しょうかりつが へりすぎ: ' + SD.totalCov(all));
+if (SD.hasDaily([{ slot: 'big_read:1' }, { slot: 'frac_kind:1' }])) errors.push('めんせきが ないのに hasDaily');
 console.log('つくった もんだい: ' + count);
 if (unused.length) console.log('つかって いない もんだい: ' + unused.join(', '));
 if (errors.length) { console.log('NG ' + errors.length + '件'); errors.forEach(function (e) { console.log(' - ' + e); }); process.exit(1); }

@@ -42,25 +42,25 @@
 
   reg('quad_angle', 'quad', 90, function (rng) {
     var shape = rng.pick(['heikou', 'hishi']);
-    var a = rng.int(10, 16) * 5;
-    var opp = rng.chance(0.5);
+    var a = rng.int(52, 84);
+    var opp = rng.chance(0.3);
     var q = { text: QNAME[shape] + 'の 1つの かくが ' + a + '° です。' + (opp ? 'むかいあう' : 'となりあう') + ' かくは なんど かな？', fig: F.quad(shape, 0), explain: [] };
     numQ(q, opp ? a : 180 - a, '°');
     q.explain = opp ? [QNAME[shape] + 'の むかいあう かくは おなじ 大きさ だよ。', 'こたえは ' + a + '°'] : [QNAME[shape] + 'の となりあう 2つの かくを たすと 180° に なるよ。', '180 − ' + a + ' ＝ ' + (180 - a) + '°'];
     return q;
   });
 
-  reg('quad_side', 'quad', 90, function (rng) {
-    var shape = rng.pick(['heikou', 'hishi']);
-    var q, v;
-    if (shape === 'heikou') {
-      var a = rng.int(5, 12), b = rng.int(3, a - 1);
+  reg('quad_side', 'quad', 110, function (rng) {
+    var q, v, a = rng.int(12, 28), b = rng.int(7, a - 2), t = rng.int(0, 2);
+    if (t === 0) {
       v = (a + b) * 2;
       q = { text: 'へいこうしへんけいの となりあう 2つの へんの ながさが ' + a + 'cm と ' + b + 'cm です。まわりの ながさは なんcm かな？', explain: ['へいこうしへんけいの むかいあう へんは おなじ ながさ だよ。', '（' + a + ' ＋ ' + b + '）× 2 ＝ ' + v + 'cm'] };
+    } else if (t === 1) {
+      v = b;
+      q = { text: 'まわりの ながさが ' + ((a + b) * 2) + 'cm の へいこうしへんけいが あります。1つの へんは ' + a + 'cm です。その となりの へんは なんcm かな？', explain: ['となりあう 2つの へんを たすと、まわりの はんぶん だよ。' + ((a + b) * 2) + ' ÷ 2 ＝ ' + (a + b) + 'cm', (a + b) + ' − ' + a + ' ＝ ' + b + 'cm'] };
     } else {
-      var s = rng.int(3, 15);
-      v = s * 4;
-      q = { text: '1つの へんが ' + s + 'cm の ひしがたの まわりの ながさは なんcm かな？', explain: ['ひしがたは 4つの へんの ながさが みんな おなじ だよ。', s + ' × 4 ＝ ' + v + 'cm'] };
+      v = a;
+      q = { text: 'まわりの ながさが ' + (a * 4) + 'cm の ひしがたの 1つの へんの ながさは なんcm かな？', explain: ['ひしがたは 4つの へんの ながさが みんな おなじ だよ。', (a * 4) + ' ÷ 4 ＝ ' + a + 'cm'] };
     }
     numQ(q, v, 'cm');
     return q;
@@ -97,20 +97,26 @@
   /* =====================================================
      10. めんせき
      ===================================================== */
-  reg('area_rect', 'area', 90, function (rng, lv) {
-    var sq = rng.chance(0.3);
-    var unit = lv >= 2 && rng.chance(0.4) ? 'm' : 'cm';
-    var w = rng.int(3, 15), h = sq ? w : rng.int(2, 12);
+  reg('area_rect', 'area', 100, function (rng, lv) {
+    var w, h, q;
+    if (lv >= 2) { // たんいが ちがう もんだい
+      var m = rng.int(2, 6); h = rng.int(15, 85); w = m * 100;
+      q = { text: 'たて ' + h + 'cm、よこ ' + m + 'm の ちょうほうけいの めんせきは なんcm² かな？', fig: F.rect(w, h, 'cm', { wLabel: m + 'm' }), explain: ['さきに たんいを そろえるよ。' + m + 'm ＝ ' + w + 'cm', h + ' × ' + w + ' ＝ ' + (w * h) + 'cm²'] };
+      numQ(q, w * h, 'cm²');
+      return q;
+    }
+    var sq = rng.chance(0.25), unit = rng.pick(['cm', 'm']);
+    w = rng.int(13, 29); h = sq ? w : rng.int(6, 24);
     if (w === h && !sq) h = w - 1;
-    var q = { text: 'この ' + (sq ? 'せいほうけい' : 'ちょうほうけい') + 'の めんせきは なん' + unit + '² かな？', fig: F.rect(w, h, unit), explain: [] };
+    q = { text: 'この ' + (sq ? 'せいほうけい' : 'ちょうほうけい') + 'の めんせきは なん' + unit + '² かな？', fig: F.rect(w, h, unit), explain: [] };
     numQ(q, w * h, unit + '²');
     q.explain = [(sq ? 'せいほうけいの めんせき ＝ 1つの へん × 1つの へん' : 'ちょうほうけいの めんせき ＝ たて × よこ'), h + ' × ' + w + ' ＝ ' + (w * h) + unit + '²（1' + unit + '² の ますが ' + (w * h) + 'こ ぶん）'];
     return q;
   });
 
   reg('area_side', 'area', 100, function (rng) {
-    var sq = rng.chance(0.3);
-    var w = rng.int(3, 14), h = sq ? w : rng.int(2, 12);
+    var sq = rng.chance(0.2);
+    var w = sq ? rng.int(7, 15) : rng.int(13, 38), h = sq ? w : rng.int(6, 18);
     var A = w * h;
     var q;
     if (sq) {
@@ -124,7 +130,7 @@
   });
 
   reg('area_L', 'area', 150, function (rng) {
-    var W = rng.int(8, 14), H = rng.int(7, 12), w = rng.int(2, W - 4), h = rng.int(2, H - 3);
+    var W = rng.int(13, 24), H = rng.int(11, 18), w = rng.int(4, W - 5), h = rng.int(3, H - 5);
     var v = W * H - w * h;
     var q = { text: 'この かたちの めんせきは なんcm² かな？（かどは みんな ちょっかく）', fig: F.lshape(W, H, w, h, 'cm'), explain: [] };
     numQ(q, v, 'cm²');
@@ -132,31 +138,37 @@
     return q;
   });
 
-  reg('area_unit', 'area', 80, function (rng) {
-    var items = [
-      function () { var n = rng.int(2, 9); return { t: n + 'm² は なんcm² かな？', v: n * 10000, s: 'cm²', e: ['1m² ＝ 10000cm²（100cm × 100cm）だよ。', n + ' × 10000 ＝ ' + (n * 10000)] }; },
-      function () { var n = rng.int(2, 9); return { t: n + 'a（アール）は なんm² かな？', v: n * 100, s: 'm²', e: ['1a ＝ 100m²（10m × 10m）だよ。', n + ' × 100 ＝ ' + (n * 100)] }; },
-      function () { var n = rng.int(2, 9); return { t: n + 'ha（ヘクタール）は なんa かな？', v: n * 100, s: 'a', e: ['1ha ＝ 100a ＝ 10000m²（100m × 100m）だよ。', n + ' × 100 ＝ ' + (n * 100)] }; },
-      function () { var n = rng.int(2, 9); return { t: n + 'ha は なんm² かな？', v: n * 10000, s: 'm²', e: ['1ha ＝ 10000m² だよ。', n + ' × 10000 ＝ ' + (n * 10000)] }; },
-      function () { var n = rng.int(2, 5); return { t: n + 'km² は なんm² かな？', v: n * 1000000, s: 'm²', e: ['1km² ＝ 1000000m²（1000m × 1000m）だよ。', n + ' × 1000000 ＝ ' + (n * 1000000)] }; },
-      function () { var n = rng.int(2, 9); return { t: (n * 100) + 'm² は なんa かな？', v: n, s: 'a', e: ['100m² ＝ 1a だよ。', (n * 100) + ' ÷ 100 ＝ ' + n] }; }
-    ];
-    var it = rng.pick(items)();
-    var q = { text: it.t, explain: it.e };
-    numQ(q, it.v, it.s);
+  reg('area_unit', 'area', 90, function (rng) {
+    // [大きい たんい, ちいさい たんい, なんこ ぶん, せつめい]
+    var u = rng.pick([['m²', 'cm²', 10000, '100cm × 100cm'], ['a', 'm²', 100, '10m × 10m'], ['ha', 'a', 100, '1ha は 10000m²、1a は 100m²'], ['ha', 'm²', 10000, '100m × 100m'], ['km²', 'm²', 1000000, '1000m × 1000m']]);
+    var n = rng.int(3, u[2] >= 1000000 ? 9 : 48), down = rng.chance(0.5);
+    var yomi = { a: 'a（アール）', ha: 'ha（ヘクタール）' };
+    var ex = '1' + u[0] + ' ＝ ' + u[2] + u[1] + '（' + u[3] + '）だよ。';
+    var q;
+    if (down) {
+      q = { text: n + (yomi[u[0]] || u[0]) + ' は なん' + u[1] + ' かな？', explain: [ex, n + ' × ' + u[2] + ' ＝ ' + (n * u[2])] };
+      numQ(q, n * u[2], u[1]);
+    } else {
+      q = { text: (n * u[2]) + u[1] + ' は なん' + (yomi[u[0]] || u[0]) + ' かな？', explain: [ex, (n * u[2]) + ' ÷ ' + u[2] + ' ＝ ' + n] };
+      numQ(q, n, u[0]);
+    }
     return q;
   });
 
-  reg('area_big', 'area', 120, function (rng) {
-    var t = rng.int(0, 1), q;
+  reg('area_big', 'area', 130, function (rng) {
+    var t = rng.int(0, 2), q, a, b;
     if (t === 0) {
-      var a = rng.int(2, 9) * 10, b = rng.int(2, 9) * 10;
+      a = rng.int(3, 12) * 10; b = rng.int(13, 36) * 10;
       q = { text: 'たて ' + a + 'm、よこ ' + b + 'm の はたけが あります。めんせきは なんa かな？', explain: [a + ' × ' + b + ' ＝ ' + (a * b) + 'm²', '100m² ＝ 1a だから、' + (a * b) + ' ÷ 100 ＝ ' + (a * b / 100) + 'a'] };
       numQ(q, a * b / 100, 'a');
+    } else if (t === 1) {
+      a = rng.int(3, 9) * 100; b = rng.int(4, 18) * 100;
+      q = { text: 'たて ' + a + 'm、よこ ' + b + 'm の ぼくじょうが あります。めんせきは なんha かな？', explain: [a + ' × ' + b + ' ＝ ' + (a * b) + 'm²', '10000m² ＝ 1ha だから、' + (a * b) + ' ÷ 10000 ＝ ' + (a * b / 10000) + 'ha'] };
+      numQ(q, a * b / 10000, 'ha');
     } else {
-      var c = rng.int(2, 9), d = rng.int(2, 9);
-      q = { text: 'たて ' + c + 'km、よこ ' + d + 'km の ちょうほうけいの かたちを した しまの めんせきは なんkm² かな？', explain: ['たて × よこ で もとめるよ。', c + ' × ' + d + ' ＝ ' + (c * d) + 'km²'] };
-      numQ(q, c * d, 'km²');
+      a = rng.int(4, 12); b = rng.int(13, 28);
+      q = { text: 'めんせきが ' + (a * b) + 'km² の ちょうほうけいの かたちを した しまが あります。たては ' + a + 'km です。よこは なんkm かな？', explain: ['よこ ＝ めんせき ÷ たて だよ。', (a * b) + ' ÷ ' + a + ' ＝ ' + b + 'km'] };
+      numQ(q, b, 'km');
     }
     return q;
   });
@@ -164,16 +176,58 @@
   reg('area_word', 'area', 120, function (rng) {
     var t = rng.int(0, 1), q;
     if (t === 0) {
-      var s = rng.int(3, 12);
+      var s = rng.int(8, 25);
       q = { text: 'まわりの ながさが ' + (s * 4) + 'cm の せいほうけいの めんせきは なんcm² かな？', explain: ['1つの へんは ' + (s * 4) + ' ÷ 4 ＝ ' + s + 'cm', 'めんせきは ' + s + ' × ' + s + ' ＝ ' + (s * s) + 'cm²'] };
       numQ(q, s * s, 'cm²');
     } else {
-      var w = rng.int(6, 12), h = rng.int(4, 9), p = rng.int(1, 2);
+      var w = rng.int(14, 32), h = rng.int(10, 24), p = rng.int(1, 3);
       var v = (w - p) * (h - p);
       q = { text: 'たて ' + h + 'm、よこ ' + w + 'm の にわに、はば ' + p + 'm の みちが たてと よこに 1ほんずつ とおって います。みち いがいの ところの めんせきは なんm² かな？', explain: ['みちを はしに よせて かんがえると、のこりは たて ' + (h - p) + 'm、よこ ' + (w - p) + 'm の ちょうほうけいに なるよ。', (h - p) + ' × ' + (w - p) + ' ＝ ' + v + 'm²'] };
       numQ(q, v, 'm²');
     }
     return q;
+  });
+
+  // まわりの ながさと 1つの へん から めんせき
+  reg('area_perim', 'area', 140, function (rng) {
+    var h = rng.int(6, 14), w = rng.int(h + 2, 28), P = (w + h) * 2;
+    var q = { text: 'まわりの ながさが ' + P + 'cm で、たてが ' + h + 'cm の ちょうほうけいが あります。めんせきは なんcm² かな？', explain: ['たてと よこを たすと、まわりの はんぶん。' + P + ' ÷ 2 ＝ ' + (w + h) + 'cm', 'よこは ' + (w + h) + ' − ' + h + ' ＝ ' + w + 'cm', 'めんせきは ' + h + ' × ' + w + ' ＝ ' + (w * h) + 'cm²'] };
+    return numQ(q, w * h, 'cm²');
+  });
+
+  // おなじ めんせきの べつの ちょうほうけい
+  reg('area_same', 'area', 140, function (rng) {
+    var p = rng.int(3, 8), r = rng.int(3, 9), k = rng.int(2, 4), g = 0;
+    while (r === k && g++ < 20) r = rng.int(3, 9);
+    var h1 = p * k, w1 = r * 3, h2 = p * 3, w2 = r * k; // h1×w1 ＝ h2×w2
+    if (k === 3) { h2 = p; w2 = r * 9; }
+    var A = h1 * w1;
+    var q = { text: 'たて ' + h1 + 'cm、よこ ' + w1 + 'cm の ちょうほうけいと おなじ めんせきで、たてが ' + h2 + 'cm の ちょうほうけいを つくります。よこは なんcm に すれば よい かな？', explain: ['もとの めんせきは ' + h1 + ' × ' + w1 + ' ＝ ' + A + 'cm²', 'よこ ＝ めんせき ÷ たて だから、' + A + ' ÷ ' + h2 + ' ＝ ' + w2 + 'cm'] };
+    return numQ(q, w2, 'cm');
+  });
+
+  // まんなかに あなが ある かたち
+  reg('area_hole', 'area', 160, function (rng) {
+    var W = rng.int(14, 25), H = rng.int(11, 18), w = rng.int(5, W - 7), h = rng.int(3, H - 6);
+    var v = W * H - w * h;
+    var q = { text: '大きい ちょうほうけいの なかに、しろい ちょうほうけいの あなが あります。いろの ついた ところの めんせきは なんcm² かな？', fig: F.hole(W, H, w, h, 'cm'), explain: ['大きい ちょうほうけいは ' + H + ' × ' + W + ' ＝ ' + (W * H) + 'cm²', 'あなは ' + h + ' × ' + w + ' ＝ ' + (w * h) + 'cm²', (W * H) + ' − ' + (w * h) + ' ＝ ' + v + 'cm²'] };
+    return numQ(q, v, 'cm²');
+  });
+
+  // まんなかが へこんだ かたち
+  reg('area_dent', 'area', 170, function (rng) {
+    var a = rng.int(4, 8), w = rng.int(4, 9), c = rng.int(4, 8), H = rng.int(10, 16), h = rng.int(3, H - 4), W = a + w + c;
+    var v = W * H - w * h;
+    var q = { text: 'この かたちの めんせきは なんcm² かな？（かどは みんな ちょっかく）', fig: F.dent(a, w, c, H, h, 'cm'), explain: ['よこは ぜんぶで ' + a + ' ＋ ' + w + ' ＋ ' + c + ' ＝ ' + W + 'cm', 'へこんで いない ときの めんせきは ' + H + ' × ' + W + ' ＝ ' + (W * H) + 'cm²', 'へこんだ ところは ' + h + ' × ' + w + ' ＝ ' + (w * h) + 'cm²', (W * H) + ' − ' + (w * h) + ' ＝ ' + v + 'cm²'] };
+    return numQ(q, v, 'cm²');
+  });
+
+  // タイルを しきつめる（たんいを そろえる）
+  reg('area_tile', 'area', 160, function (rng) {
+    var s = rng.pick([20, 25, 50]), k = 100 / s, h = rng.int(2, 5), w = rng.int(h + 1, 8);
+    var v = h * k * w * k;
+    var q = { text: 'たて ' + h + 'm、よこ ' + w + 'm の ゆかに、1つの へんが ' + s + 'cm の せいほうけいの タイルを すきまなく しきつめます。タイルは なんまい いる かな？', explain: ['1m ＝ 100cm だから、1m に タイルは 100 ÷ ' + s + ' ＝ ' + k + 'まい ならぶよ。', 'たてに ' + h + ' × ' + k + ' ＝ ' + (h * k) + 'まい、よこに ' + w + ' × ' + k + ' ＝ ' + (w * k) + 'まい。', (h * k) + ' × ' + (w * k) + ' ＝ ' + v + 'まい'] };
+    return numQ(q, v, 'まい');
   });
 
   /* =====================================================
@@ -183,9 +237,9 @@
     var a, b;
     var g0 = 0;
     do {
-      if (lv <= 1) { a = rng.int(11, 59) / 10; b = rng.int(2, 9); }
-      else if (lv === 2) { a = rng.int(105, 495) / 100; b = rng.int(2, 9); }
-      else { a = rng.int(11, 79) / 10; b = rng.int(12, 46); }
+      if (lv <= 1) { a = rng.int(23, 98) / 10; b = rng.int(3, 9); }
+      else if (lv === 2) { a = rng.int(214, 989) / 100; b = rng.int(3, 9); }
+      else { a = rng.pick([rng.int(23, 98) / 10, rng.int(105, 389) / 100]); b = rng.int(14, 58); }
     } while (String(SD.dec(a)).indexOf('.') < 0 && g0++ < 20);
     var v = SD.dec(a * b);
     var q = { text: SD.dec(a) + ' × ' + b + ' を けいさん しよう。', explain: [] };
@@ -198,9 +252,9 @@
 
   reg('decdiv', 'decmd', 130, function (rng, lv) {
     var b, qv;
-    if (lv <= 1) { b = rng.int(2, 9); qv = rng.int(11, 39) / 10; }
-    else if (lv === 2) { b = rng.int(3, 9); qv = rng.pick([rng.int(1, 9) / 10, rng.int(101, 299) / 100]); }
-    else { b = rng.int(12, 28); qv = rng.int(12, 49) / 10; }
+    if (lv <= 1) { b = rng.int(3, 9); qv = rng.int(13, 98) / 10; }
+    else if (lv === 2) { b = rng.int(3, 9); qv = rng.pick([rng.int(12, 98) / 100, rng.int(101, 489) / 100]); }
+    else { b = rng.int(13, 38); qv = rng.int(12, 69) / 10; }
     var a = SD.dec(qv * b);
     var q = { text: a + ' ÷ ' + b + ' を けいさん しよう。', explain: [] };
     numQ(q, SD.dec(qv));
@@ -209,7 +263,7 @@
   });
 
   reg('decdiv_rem', 'decmd', 140, function (rng) {
-    var b = rng.int(3, 9), qv = rng.int(2, 15);
+    var b = rng.chance(0.4) ? rng.int(12, 24) : rng.int(3, 9), qv = rng.int(4, 19);
     var r = rng.int(1, b * 10 - 1) / 10;
     if (r >= b) r = SD.dec(b - 0.1);
     var a = SD.dec(qv * b + r);
@@ -246,9 +300,9 @@
 
   reg('decmd_word', 'decmd', 140, function (rng) {
     var t = rng.int(0, 3), q, v;
-    if (t === 0) { var a = rng.int(12, 45) / 100, b = rng.int(3, 9); v = SD.dec(a * b); q = { text: '1ぽん ' + SD.dec(a) + 'L の ジュースが ' + b + 'ほん あります。ぜんぶで なんL かな？', explain: ['しき：' + SD.dec(a) + ' × ' + b, 'こたえは ' + v + 'L だよ。'] }; numQ(q, v, 'L'); }
-    else if (t === 1) { var n = rng.int(2, 6), each = rng.int(2, 9) / 10 + rng.int(0, 1); v = SD.dec(each); var tot = SD.dec(each * n); q = { text: tot + 'm の リボンを ' + n + 'にんで おなじ ながさに わけると、1にん なんm かな？', explain: ['しき：' + tot + ' ÷ ' + n, 'こたえは ' + v + 'm だよ。'] }; numQ(q, v, 'm'); }
-    else if (t === 2) { var w = rng.int(12, 38) / 10, c = rng.int(4, 9); v = SD.dec(w * c); q = { text: '1こ ' + SD.dec(w) + 'kg の にもつが ' + c + 'こ あります。ぜんぶで なんkg かな？', explain: ['しき：' + SD.dec(w) + ' × ' + c, 'こたえは ' + v + 'kg だよ。'] }; numQ(q, v, 'kg'); }
+    if (t === 0) { var a = rng.int(35, 95) / 100, b = rng.int(4, 9), dr = rng.int(3, 12) / 10; v = SD.dec(a * b - dr); q = { text: '1ぽん ' + SD.dec(a) + 'L の ジュースが ' + b + 'ほん あります。みんなで ' + SD.dec(dr) + 'L のむと、のこりは なんL かな？', explain: ['ぜんぶで ' + SD.dec(a) + ' × ' + b + ' ＝ ' + SD.dec(a * b) + 'L', SD.dec(a * b) + ' − ' + SD.dec(dr) + ' ＝ ' + v, 'こたえは ' + v + 'L だよ。'] }; numQ(q, v, 'L'); }
+    else if (t === 1) { var n = rng.int(6, 15), each = rng.int(12, 48) / 10; v = SD.dec(each); var tot = SD.dec(each * n); q = { text: tot + 'm の リボンを ' + n + 'にんで おなじ ながさに わけると、1にん なんm かな？', explain: ['しき：' + tot + ' ÷ ' + n, 'こたえは ' + v + 'm だよ。'] }; numQ(q, v, 'm'); }
+    else if (t === 2) { var w = rng.int(12, 48) / 10, c = rng.int(6, 18), bx = rng.int(3, 9) / 10; v = SD.dec(w * c + bx); q = { text: '1こ ' + SD.dec(w) + 'kg の にもつ ' + c + 'こを、' + SD.dec(bx) + 'kg の はこに いれました。ぜんぶで なんkg かな？', explain: ['にもつは ' + SD.dec(w) + ' × ' + c + ' ＝ ' + SD.dec(w * c) + 'kg', SD.dec(w * c) + ' ＋ ' + SD.dec(bx) + ' ＝ ' + v, 'こたえは ' + v + 'kg だよ。'] }; numQ(q, v, 'kg'); }
     else { var base = rng.pick([2, 4, 5, 6, 8]), kv = rng.pick([1.5, 2.5, 1.5, 3.5, 1.2]); var red = SD.dec(base * kv); q = { text: 'あかい テープは ' + red + 'm、しろい テープは ' + base + 'm です。あかい テープは しろい テープの なんばい かな？', explain: ['「なんばい」は わりざんで もとめるよ。', red + ' ÷ ' + base + ' ＝ ' + SD.dec(kv) + 'ばい（しょうすうの ばいも あるよ）'] }; numQ(q, SD.dec(kv), 'ばい'); }
     return q;
   });
@@ -270,20 +324,21 @@
   SD.mixed = mixed;
   function notEqual(ans) { var av = fval(ans); return function (x) { var v = fval(x); return v !== null && Math.abs(v - av) < 1e-9; }; }
 
-  reg('frac_kind', 'frac', 60, function (rng) {
-    var d = rng.int(3, 9), kind = rng.pick(['shin', 'ka', 'tai']);
-    var s, name;
-    if (kind === 'shin') { s = rng.int(1, d - 1) + '/' + d; name = 'しんぶんすう'; }
-    else if (kind === 'ka') { s = rng.int(d, d * 2 + 1) + '/' + d; name = 'かぶんすう'; }
-    else { s = rng.int(1, 3) + '_' + rng.int(1, d - 1) + '/' + d; name = 'たいぶんすう'; }
-    var q = { text: s + ' は、どの なかまの ぶんすう かな？', explain: [] };
-    choiceQ(rng, q, name, ['しんぶんすう', 'かぶんすう', 'たいぶんすう'].filter(function (x) { return x !== name; }));
-    q.explain = ['ぶんしが ぶんぼより ちいさい → しんぶんすう（1より ちいさい）', 'ぶんしが ぶんぼと おなじか 大きい → かぶんすう', 'せいすうと しんぶんすうを あわせた もの → たいぶんすう'];
-    return q;
+  reg('frac_kind', 'frac', 70, function (rng) { // 4つの なかから なかまを えらぶ
+    var ds = rng.shuffle([4, 5, 6, 7, 8, 9, 11]);
+    var make = [
+      function (d) { return rng.int(1, d - 1) + '/' + d; },
+      function (d) { return rng.chance(0.3) ? d + '/' + d : rng.int(d + 1, d * 3 - 1) + '/' + d; },
+      function (d) { return rng.int(1, 5) + '_' + rng.int(1, d - 1) + '/' + d; }
+    ];
+    var k = rng.int(0, 2), o = [0, 1, 2].filter(function (x) { return x !== k; });
+    var name = ['しんぶんすう', 'かぶんすう', 'たいぶんすう'][k], ans = make[k](ds[0]);
+    var q = { text: '「' + name + '」は どれ かな？', explain: ['ぶんしが ぶんぼより ちいさい → しんぶんすう（1より ちいさい）', 'ぶんしが ぶんぼと おなじか 大きい → かぶんすう', 'せいすうと しんぶんすうを あわせた もの → たいぶんすう', 'こたえは ' + ans] };
+    return choiceQ(rng, q, ans, [make[o[0]](ds[1]), make[o[1]](ds[2]), make[o[1]](ds[3])], { equal: notEqual(ans), fill: function () { return make[o[0]](rng.pick(ds.slice(1))); } });
   });
 
   reg('frac_to_mixed', 'frac', 90, function (rng) {
-    var d = rng.int(2, 9), w = rng.int(1, 3), r = rng.int(1, d - 1), n = w * d + r;
+    var d = rng.int(3, 12), w = rng.int(2, 7), r = rng.int(1, d - 1), n = w * d + r;
     var ans = w + '_' + r + '/' + d;
     var q = { text: n + '/' + d + ' を たいぶんすうに すると どれ かな？', explain: [] };
     choiceQ(rng, q, ans, [d > 2 ? w + '_' + (r < d - 1 ? r + 1 : r - 1) + '/' + d : null, (w + 1) + '_' + r + '/' + d, w + '_' + r + '/' + n, (w > 1 ? (w - 1) + '_' + r + '/' + d : (w + 2) + '_' + r + '/' + d), r + '_' + w + '/' + d], { equal: notEqual(ans) });
@@ -292,7 +347,7 @@
   });
 
   reg('frac_to_improper', 'frac', 90, function (rng) {
-    var d = rng.int(2, 9), w = rng.int(1, 3), r = rng.int(1, d - 1), n = w * d + r;
+    var d = rng.int(3, 12), w = rng.int(2, 7), r = rng.int(1, d - 1), n = w * d + r;
     var ans = n + '/' + d;
     var q = { text: w + '_' + r + '/' + d + ' を かぶんすうに すると どれ かな？', explain: [] };
     choiceQ(rng, q, ans, [(w + r) + '/' + d, (n + 1) + '/' + d, (w * r + d) + '/' + d, (n - 1) + '/' + d, n + '/' + (d + 1)], { equal: notEqual(ans) });
@@ -303,15 +358,16 @@
   reg('frac_add', 'frac', 110, function (rng, lv) {
     var d = rng.int(3, 9), q, ans, a, b, n;
     if (lv <= 1) {
-      a = rng.int(1, d - 2); b = rng.int(1, d - 1 - a); n = a + b; ans = n + '/' + d;
-      q = { text: a + '/' + d + ' ＋ ' + b + '/' + d + ' を けいさん しよう。', explain: ['ぶんぼが おなじ ときは、ぶんしどうしを たすよ。', a + ' ＋ ' + b + ' ＝ ' + n + ' で、こたえは ' + ans] };
+      d = rng.int(7, 13); a = rng.int(1, d - 4); b = rng.int(1, d - 2 - a); var c3 = rng.int(1, d - 1 - a - b); n = a + b + c3; ans = n + '/' + d;
+      q = { text: a + '/' + d + ' ＋ ' + b + '/' + d + ' ＋ ' + c3 + '/' + d + ' を けいさん しよう。', explain: ['ぶんぼが おなじ ときは、ぶんしどうしを たすよ。', a + ' ＋ ' + b + ' ＋ ' + c3 + ' ＝ ' + n + ' で、こたえは ' + ans] };
     } else if (lv === 2) {
-      a = rng.int(2, d - 1); b = rng.int(d - a + 1, d - 1); n = a + b; if (n === d) b -= 1, n -= 1;
+      d = rng.int(5, 13); a = rng.int(2, d - 1); b = rng.int(d - a + 1, d - 1); n = a + b; if (n === d) b -= 1, n -= 1;
       if (n <= d) { b = d - 1; n = a + b; }
       ans = mixed(n, d);
       q = { text: a + '/' + d + ' ＋ ' + b + '/' + d + ' を けいさん しよう。（こたえは たいぶんすう か せいすうで）', explain: ['ぶんしどうしを たすと ' + n + '/' + d + '。', n + '/' + d + ' を たいぶんすうに すると ' + ans] };
     } else {
-      var w1 = rng.int(1, 3), w2 = rng.int(1, 2), r1 = rng.int(1, d - 1), r2 = rng.int(1, d - 1);
+      d = rng.int(4, 12);
+      var w1 = rng.int(2, 6), w2 = rng.int(1, 5), r1 = rng.int(2, d - 1), r2 = rng.int(d - r1, d - 1); // かならず くりあがる
       var tot = (w1 + w2) * d + r1 + r2;
       ans = mixed(tot, d);
       q = { text: w1 + '_' + r1 + '/' + d + ' ＋ ' + w2 + '_' + r2 + '/' + d + ' を けいさん しよう。（こたえは たいぶんすう か せいすうで）', explain: ['せいすうどうし：' + w1 + '＋' + w2 + '＝' + (w1 + w2) + '、ぶんすうどうし：' + r1 + '/' + d + '＋' + r2 + '/' + d + '＝' + (r1 + r2) + '/' + d, (r1 + r2 >= d ? (r1 + r2) + '/' + d + ' は 1と ' + (r1 + r2 - d) + '/' + d + ' なので、せいすうに 1 くりあがるよ。' : 'くりあがりは ないよ。'), 'こたえは ' + ans] };
@@ -324,13 +380,15 @@
   reg('frac_sub', 'frac', 110, function (rng, lv) {
     var d = rng.int(3, 9), q, ans, nv;
     if (lv <= 1) {
-      var a = rng.int(3, d - 1), b = rng.int(1, a - 1); nv = a - b; ans = nv + '/' + d;
-      q = { text: a + '/' + d + ' − ' + b + '/' + d + ' を けいさん しよう。', explain: ['ぶんぼが おなじ ときは、ぶんしどうしを ひくよ。', a + ' − ' + b + ' ＝ ' + nv + ' で、こたえは ' + ans] };
+      d = rng.int(7, 13);
+      var a = rng.int(5, d - 1), b = rng.int(1, a - 2), c3 = rng.int(1, a - b - 1); nv = a - b - c3; ans = nv + '/' + d;
+      q = { text: a + '/' + d + ' − ' + b + '/' + d + ' − ' + c3 + '/' + d + ' を けいさん しよう。', explain: ['ぶんぼが おなじ ときは、ぶんしどうしを ひくよ。', a + ' − ' + b + ' − ' + c3 + ' ＝ ' + nv + ' で、こたえは ' + ans] };
     } else if (lv === 2) {
-      var w = rng.int(1, 3), c = rng.int(1, d - 1); nv = w * d - c; ans = mixed(nv, d);
-      q = { text: w + ' − ' + c + '/' + d + ' を けいさん しよう。（こたえは しんぶんすう か たいぶんすうで）', explain: [w + ' を ' + (w > 1 ? (w - 1) + '_' + d + '/' + d : d + '/' + d) + ' と かんがえるよ。', d + '/' + d + ' − ' + c + '/' + d + ' ＝ ' + (d - c) + '/' + d, 'こたえは ' + ans] };
+      var w = rng.int(3, 7), ws = rng.int(1, w - 2), c = rng.int(1, d - 1); nv = (w - ws) * d - c; ans = mixed(nv, d);
+      q = { text: w + ' − ' + ws + '_' + c + '/' + d + ' を けいさん しよう。（こたえは しんぶんすう か たいぶんすうで）', explain: [w + ' を ' + (w - 1) + '_' + d + '/' + d + ' と かんがえるよ。', 'せいすうどうし：' + (w - 1) + ' − ' + ws + ' ＝ ' + (w - 1 - ws) + '、ぶんすうどうし：' + d + '/' + d + ' − ' + c + '/' + d + ' ＝ ' + (d - c) + '/' + d, 'こたえは ' + ans] };
     } else {
-      var w1 = rng.int(2, 4), r1 = rng.int(1, d - 2), r2 = rng.int(r1 + 1, d - 1), w2 = rng.int(1, w1 - 1);
+      d = rng.int(4, 12);
+      var w1 = rng.int(3, 7), r1 = rng.int(1, d - 2), r2 = rng.int(r1 + 1, d - 1), w2 = rng.int(1, w1 - 1);
       nv = (w1 * d + r1) - (w2 * d + r2); ans = mixed(nv, d);
       q = { text: w1 + '_' + r1 + '/' + d + ' − ' + w2 + '_' + r2 + '/' + d + ' を けいさん しよう。（こたえは しんぶんすう か たいぶんすうで）', explain: [r1 + '/' + d + ' から ' + r2 + '/' + d + ' は ひけないので、' + w1 + '_' + r1 + '/' + d + ' を ' + (w1 - 1) + '_' + (d + r1) + '/' + d + ' に かえるよ。', (w1 - 1) + '_' + (d + r1) + '/' + d + ' − ' + w2 + '_' + r2 + '/' + d + ' ＝ ' + ans, 'かぶんすうに なおして ひいても いいよ。'] };
     }
@@ -339,14 +397,14 @@
   });
 
   reg('frac_equal', 'frac', 90, function (rng) {
-    var t = rng.int(0, 1), q;
+    var t = rng.chance(0.3) ? 0 : 1, q;
     if (t === 0) {
-      var d = rng.pick([4, 5, 6, 8, 10]), m = rng.int(1, d - 1);
+      var d = rng.pick([6, 7, 8, 9, 10]), m = rng.int(1, d - 1);
       if (d === 10 && m % 2 === 0) m += 1;
       q = { text: 'すうちょくせんの ア の めもりが あらわす ぶんすうは どれ かな？', fig: F.fracLine(d, 1, m), explain: ['0から 1までが ' + d + 'こに わけて あるので、1めもりは 1/' + d + '。', 'ア は ' + m + 'めもりめ なので ' + m + '/' + d + ' だよ。'] };
       choiceQ(rng, q, m + '/' + d, [m + '/' + (d + 1), (m + 1) + '/' + d, m + '/' + (d - 1), (m > 1 ? m - 1 : m + 2) + '/' + d], { equal: notEqual(m + '/' + d) });
     } else {
-      var base = rng.pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5]]), k = rng.int(2, 4);
+      var base = rng.pick([[1, 3], [2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 7]]), k = rng.int(3, 6);
       var ans = (base[0] * k) + '/' + (base[1] * k);
       q = { text: base[0] + '/' + base[1] + ' と おなじ 大きさの ぶんすうは どれ かな？', explain: ['ぶんぼと ぶんしに おなじ かずを かけると、おなじ 大きさの ぶんすうに なるよ。', base[0] + '/' + base[1] + ' の ぶんぼと ぶんしに ' + k + 'を かけて ' + ans + ' だよ。すうちょくせんで くらべても たしかめられるよ。'] };
       choiceQ(rng, q, ans, [(base[0] * k + 1) + '/' + (base[1] * k), (base[0] + k) + '/' + (base[1] + k), base[0] + '/' + (base[1] * k), (base[0] * k) + '/' + (base[1] * k + 1)], { equal: notEqual(ans) });
@@ -364,7 +422,7 @@
       q = { text: 'いちばん ' + (big ? '大きい' : 'ちいさい') + ' ぶんすうは どれ かな？', explain: ['ぶんしが おなじ ときは、ぶんぼが ちいさい ほど 大きい ぶんすう だよ（1つ ぶんが 大きいから）。', 'こたえは ' + ans] };
       choiceQ(rng, q, ans, fr.filter(function (x) { return x !== ans; }));
     } else {
-      var d = rng.int(3, 7), w = rng.int(1, 2), r = rng.int(1, d - 1);
+      var d = rng.int(4, 11), w = rng.int(3, 6), r = rng.int(1, d - 1);
       var imp = (w * d + r + rng.pick([-1, 1])) + '/' + d;
       var mx = w + '_' + r + '/' + d;
       ans = fval(imp) > fval(mx) ? imp : mx;
@@ -377,24 +435,77 @@
   reg('frac_word', 'frac', 140, function (rng) {
     var d = rng.int(3, 9), t = rng.int(0, 2), q, nv, ans;
     if (t === 0) {
-      var a = rng.int(1, d - 1), b = rng.int(1, d - 1); nv = a + b; ans = SD.mixed(nv, d);
-      q = { text: 'ジュースが ' + a + '/' + d + 'L と ' + b + '/' + d + 'L あります。あわせて なんL かな？（こたえは しんぶんすう・たいぶんすう・せいすうの どれかで）', explain: ['しき：' + a + '/' + d + ' ＋ ' + b + '/' + d, 'ぶんしどうしを たして ' + nv + '/' + d + (nv >= d ? '。たいぶんすうに すると ' + ans : ''), 'こたえは ' + ans + 'L だよ。'] };
+      var wa = rng.int(1, 3), a = rng.int(1, d - 1), b = rng.int(d - a, d - 1); nv = wa * d + a + b; ans = SD.mixed(nv, d);
+      q = { text: 'ジュースが ' + wa + '_' + a + '/' + d + 'L と ' + b + '/' + d + 'L あります。あわせて なんL かな？（こたえは しんぶんすう・たいぶんすう・せいすうの どれかで）', explain: ['しき：' + wa + '_' + a + '/' + d + ' ＋ ' + b + '/' + d, 'ぶんすうの ぶぶんを たすと ' + (a + b) + '/' + d + '。1 くりあがるよ。', 'こたえは ' + ans + 'L だよ。'] };
     } else if (t === 1) {
-      var w = rng.int(1, 3), r = rng.int(1, d - 1), c = rng.int(1, d - 1); nv = w * d + r - c; if (nv <= 0) nv = 1; ans = SD.mixed(nv, d);
+      var w = rng.int(2, 5), r = rng.int(1, d - 2), c = rng.int(r + 1, d - 1); nv = w * d + r - c; ans = SD.mixed(nv, d);
       q = { text: 'リボンが ' + w + '_' + r + '/' + d + 'm あります。' + c + '/' + d + 'm つかうと、のこりは なんm かな？（こたえは しんぶんすう か たいぶんすうで）', explain: ['しき：' + w + '_' + r + '/' + d + ' − ' + c + '/' + d, (r < c ? r + '/' + d + ' から ' + c + '/' + d + ' は ひけないので、せいすうから 1 を ' + d + '/' + d + ' に して かりてくるよ。' : 'ぶんすうの ぶぶんどうしを ひくよ。'), 'こたえは ' + ans + 'm だよ。'] };
     } else {
-      var k = rng.int(3, 6), e = rng.int(1, d - 1); nv = e * k; ans = SD.mixed(nv, d);
+      var k = rng.int(5, 9), e = rng.int(2, d - 1); nv = e * k; ans = SD.mixed(nv, d);
       q = { text: '1にち ' + e + '/' + d + 'L ずつ みずを あげます。' + k + 'にち で なんL つかう かな？（こたえは しんぶんすう・たいぶんすう・せいすうの どれかで）', explain: [e + '/' + d + 'L が ' + k + 'こ ぶん だから、1/' + d + ' が ' + e + ' × ' + k + ' ＝ ' + nv + 'こ。', nv + '/' + d + (nv >= d ? ' を たいぶんすうに すると ' + ans : ''), 'こたえは ' + ans + 'L だよ。'] };
     }
     choiceQ(rng, q, ans, [SD.mixed(nv + 1, d), SD.mixed(nv + d, d), nv > 1 ? SD.mixed(nv - 1, d) : null, nv + '/' + (d * 2)], { equal: notEqual(ans) });
     return q;
   });
 
+  function fracChoices(rng, q, nv, d) {
+    var ans = mixed(nv, d);
+    return choiceQ(rng, q, ans, [mixed(nv + 1, d), mixed(nv + d, d), nv > 1 ? mixed(nv - 1, d) : null, nv > d ? mixed(nv - d, d) : null, mixed(nv + 2, d)], { equal: notEqual(ans) });
+  }
+  var FNOTE = '（こたえは しんぶんすう・たいぶんすう・せいすうの どれかで）';
+
+  // 3つの ぶんすうの たしざん・ひきざん
+  reg('frac_three', 'frac', 150, function (rng) {
+    var d = rng.int(5, 11), a = rng.int(d + 1, d * 3 - 1), b = rng.int(d + 1, d * 3 - 1), c = rng.int(2, d * 2 - 1);
+    if (a % d === 0) a++; if (b % d === 0) b++; if (c % d === 0) c--;
+    var nv = a + b - c, A = mixed(a, d), B = mixed(b, d), C = mixed(c, d);
+    var q = { text: A + ' ＋ ' + B + ' − ' + C + ' を けいさん しよう。' + FNOTE, explain: ['かぶんすうに なおすと ' + a + '/' + d + ' ＋ ' + b + '/' + d + ' − ' + c + '/' + d, a + ' ＋ ' + b + ' − ' + c + ' ＝ ' + nv + ' だから ' + nv + '/' + d, 'こたえは ' + mixed(nv, d)] };
+    return fracChoices(rng, q, nv, d);
+  });
+
+  // □に はいる ぶんすう
+  reg('frac_fill', 'frac', 140, function (rng) {
+    var d = rng.int(4, 11), x = rng.int(2, d * 2 - 1), b = rng.int(d + 1, d * 3 - 1), sub = rng.chance(0.5);
+    if (x % d === 0) x++; if (b % d === 0) b++;
+    var t = x + b, X = mixed(x, d), B = mixed(b, d), T = mixed(t, d), q;
+    if (sub) {
+      q = { text: '□ − ' + B + ' ＝ ' + X + ' の □に はいる かずは どれ かな？', explain: ['ひく まえの かずは、たしざんで もどせるよ。□ ＝ ' + X + ' ＋ ' + B, 'こたえは ' + T] };
+      return fracChoices(rng, q, t, d);
+    }
+    q = { text: '□ ＋ ' + B + ' ＝ ' + T + ' の □に はいる かずは どれ かな？', explain: ['たす まえの かずは、ひきざんで もとめるよ。□ ＝ ' + T + ' − ' + B, 'かぶんすうに なおすと ' + t + '/' + d + ' − ' + b + '/' + d + ' ＝ ' + x + '/' + d, 'こたえは ' + X] };
+    return fracChoices(rng, q, x, d);
+  });
+
+  // 2つの しきが いる ぶんしょうだい
+  reg('frac_word2', 'frac', 170, function (rng) {
+    var d = rng.int(5, 10), a = rng.int(d * 3 + 1, d * 5 - 1), b = rng.int(2, d - 1), c = rng.int(d + 1, d * 2 - 1), nv, q;
+    if (a % d === 0) a++;
+    var A = mixed(a, d), B = b + '/' + d, C = mixed(c, d);
+    if (rng.chance(0.5)) {
+      nv = a - b - c;
+      q = { text: 'リボンが ' + A + 'm あります。きのう ' + B + 'm、きょう ' + C + 'm つかいました。のこりは なんm かな？' + FNOTE, explain: ['つかった ぶんは ' + B + ' ＋ ' + C + ' ＝ ' + mixed(b + c, d) + 'm', A + ' − ' + mixed(b + c, d) + ' ＝ ' + mixed(nv, d) + 'm'] };
+    } else {
+      nv = a - b + c;
+      q = { text: 'みずが ' + A + 'L ありました。' + B + 'L のんで、そのあと ' + C + 'L たしました。いま なんL かな？' + FNOTE, explain: ['のんだ あとは ' + A + ' − ' + B + ' ＝ ' + mixed(a - b, d) + 'L', mixed(a - b, d) + ' ＋ ' + C + ' ＝ ' + mixed(nv, d) + 'L'] };
+    }
+    return fracChoices(rng, q, nv, d);
+  });
+
+  // 3つの ぶんすうを ちいさい じゅんに
+  reg('frac_order', 'frac', 130, function (rng) {
+    var d = rng.int(5, 11), w = rng.int(2, 4), r = rng.int(2, d - 2);
+    var n = w * d + r, lo = n - 1, hi = n + 1;
+    var L = rng.chance(0.5) ? [lo + '/' + d, mixed(n, d), hi + '/' + d] : [mixed(lo, d), n + '/' + d, mixed(hi, d)];
+    var j = function (i, k, m) { return L[i] + ' → ' + L[k] + ' → ' + L[m]; };
+    var q = { text: rng.shuffle(L).join('、') + ' を ちいさい じゅんに ならべると どれ かな？', explain: ['ぜんぶ かぶんすうに そろえて、ぶんしを くらべよう。', mixed(n, d) + ' ＝ ' + n + '/' + d + '、' + mixed(lo, d) + ' ＝ ' + lo + '/' + d + '、' + mixed(hi, d) + ' ＝ ' + hi + '/' + d, 'ちいさい じゅんは ' + j(0, 1, 2)] };
+    return choiceQ(rng, q, j(0, 1, 2), rng.shuffle([j(0, 2, 1), j(1, 0, 2), j(1, 2, 0), j(2, 0, 1), j(2, 1, 0)]));
+  });
+
   /* =====================================================
      13. かわりかた
      ===================================================== */
   reg('change_match', 'change', 140, function (rng) {
-    var k = rng.int(7, 20);
+    var k = rng.int(18, 45);
     var q = { text: 'マッチぼうで せいほうけいを よこに つなげて いきます。\nせいほうけいが 1こ → 4ほん、2こ → 7ほん、3こ → 10ほん …\nせいほうけいを ' + k + 'こ つくるには、マッチぼうは なんぼん いる かな？', fig: F.matches(3), explain: [] };
     numQ(q, 3 * k + 1, 'ほん');
     q.explain = ['せいほうけいが 1こ ふえると、マッチぼうは 3ぼん ふえるよ。', 'さいしょの 1ぽんに、3ぼんずつ たしていくと かんがえて、○ ＝ 3 × □ ＋ 1', '3 × ' + k + ' ＋ 1 ＝ ' + (3 * k + 1) + 'ほん'];
@@ -402,8 +513,8 @@
   });
 
   reg('change_sum', 'change', 110, function (rng) {
-    var P = rng.int(8, 14) * 2, half = P / 2;
-    var x = rng.int(2, half - 2);
+    var P = rng.int(14, 29) * 2, half = P / 2;
+    var x = rng.int(5, half - 2);
     var rows = [];
     for (var i = 1; i <= 4; i++) rows.push([i + 'cm', (half - i) + 'cm']);
     var q = { text: 'まわりの ながさが ' + P + 'cm の ちょうほうけいを つくります。たてが ' + x + 'cm の とき、よこは なんcm かな？', fig: F.table(['たて', 'よこ'], rows), explain: [] };
@@ -453,7 +564,7 @@
   });
 
   reg('cube_edges', 'cube', 110, function (rng) {
-    var a = rng.int(3, 9), b = rng.int(2, 6), c = rng.int(2, 7);
+    var a = rng.int(9, 18), b = rng.int(5, 9), c = rng.int(6, 14);
     var v = (a + b + c) * 4;
     var q = { text: 'この ちょくほうたいの へんの ながさを ぜんぶ たすと なんcm かな？', fig: F.cuboid(a, b, c, 'cm'), explain: ['おなじ ながさの へんが 4ほんずつ あるよ。', '（' + a + ' ＋ ' + b + ' ＋ ' + c + '）× 4 ＝ ' + v + 'cm'] };
     numQ(q, v, 'cm');
@@ -582,47 +693,49 @@
      15. せいりの しかた（ひょう）
      ===================================================== */
   reg('table2', 'table', 130, function (rng) {
-    var a = rng.int(3, 12), b = rng.int(2, 10), c = rng.int(2, 10), d = rng.int(1, 8);
+    var a = rng.int(6, 24), b = rng.int(5, 19), c = rng.int(5, 19), d = rng.int(3, 16);
     var topic = rng.pick([['いぬを かっている', 'いぬを かっていない', 'ねこを かっている', 'ねこを かっていない'], ['あさ ごはんに パン', 'あさ ごはんに ごはん', 'おとこのこ', 'おんなのこ']]);
     var head = ['', topic[2], topic[3], 'ごうけい'];
     var cells = [[topic[0], a, b, a + b], [topic[1], c, d, c + d], ['ごうけい', a + c, b + d, a + b + c + d]];
     var hide = rng.pick([[0, 1], [0, 2], [1, 1], [1, 2], [2, 3]]);
     var ans = cells[hide[0]][hide[1]];
-    var shown = cells.map(function (r, i) { return r.map(function (x, j) { return (i === hide[0] && j === hide[1]) ? 'ア' : x; }); });
-    // ア いがいに 1つ かくして むずかしく しない
-    var q = { text: 'クラスで しらべた けっかを ひょうに しました。ア に はいる かずは いくつ かな？', fig: F.table(head, shown, { rowHead: true }), explain: [] };
+    var two = hide[0] < 2; // ごうけいも かくして、2かい けいさん する もんだいに
+    var shown = cells.map(function (r, i) { return r.map(function (x, j) { return (i === hide[0] && j === hide[1]) ? 'ア' : two && ((i === hide[0] && j === 3) || (i === 2 && j === hide[1])) ? '？' : x; }); });
+    var q = { text: 'クラスで しらべた けっかを ひょうに しました。ア に はいる かずは いくつ かな？' + (two ? '（？の ところも けいさんで わかるよ）' : ''), fig: F.table(head, shown, { rowHead: true }), explain: [] };
     numQ(q, ans, 'にん');
     var r = hide[0], cIdx = hide[1];
-    q.explain = r === 2 && cIdx === 3 ? ['いちばん したの「ごうけい」の よこの ならびを たすか、みぎの「ごうけい」の たての ならびを たして もとめるよ。', 'こたえは ' + ans + 'にん'] : ['よこの ならびで「ごうけい」から ほかの かずを ひくと もとめられるよ。', cells[r][3] + ' − ' + cells[r][cIdx === 1 ? 2 : 1] + ' ＝ ' + ans + 'にん（たての ならびで たしかめても おなじ）'];
+    q.explain = r === 2 && cIdx === 3 ? ['いちばん したの「ごうけい」の よこの ならびを たすか、みぎの「ごうけい」の たての ならびを たして もとめるよ。', 'こたえは ' + ans + 'にん'] : ['さきに、ア の よこの「ごうけい」を もとめるよ。ぜんぶの ' + cells[2][3] + 'にんから ほかの ごうけいを ひいて、' + cells[2][3] + ' − ' + cells[1 - r][3] + ' ＝ ' + cells[r][3] + 'にん', cells[r][3] + ' − ' + cells[r][cIdx === 1 ? 2 : 1] + ' ＝ ' + ans + 'にん'];
     return q;
   });
 
-  reg('table_tally', 'table', 110, function (rng) {
+  reg('table_tally', 'table', 130, function (rng) {
     var places = ['きょうしつ', 'ろうか', 'うんどうじょう', 'たいいくかん'];
     var kinds = ['すりきず', 'うちみ', 'きりきず'];
-    var data = places.map(function () { return kinds.map(function () { return rng.int(0, 9); }); });
-    var pi = rng.int(0, 3), ki = rng.int(0, 2);
-    var mode = rng.pick(['cell', 'place']);
+    var data = places.map(function () { return kinds.map(function () { return rng.int(2, 15); }); });
     var rows = places.map(function (p, i) { return [p].concat(data[i]); });
-    var q;
-    if (mode === 'cell') {
-      q = { text: 'けがの しらべの ひょうです。' + places[pi] + 'で「' + kinds[ki] + '」を した ひとは なんにん かな？', fig: F.table(['ばしょ'].concat(kinds), rows, { rowHead: true }), explain: ['よこの ならびで ' + places[pi] + '、たての ならびで ' + kinds[ki] + ' が まじわる ところを みよう。', 'こたえは ' + data[pi][ki] + 'にん'] };
-      numQ(q, data[pi][ki], 'にん');
+    var fig = F.table(['ばしょ'].concat(kinds), rows, { rowHead: true });
+    var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    var head = 'けがの しらべの ひょうです。', q, v;
+    if (rng.chance(0.4)) {
+      var ki = rng.int(0, 2), col = data.map(function (r) { return r[ki]; });
+      v = sum(col);
+      q = { text: head + '「' + kinds[ki] + '」を した ひとは、4つの ばしょを あわせて なんにん かな？', fig: fig, explain: [kinds[ki] + 'の たての ならびを ぜんぶ たすよ。', col.join(' ＋ ') + ' ＝ ' + v + 'にん'] };
     } else {
-      var s = data[pi][0] + data[pi][1] + data[pi][2];
-      q = { text: 'けがの しらべの ひょうです。' + places[pi] + 'で けがを した ひとは ぜんぶで なんにん かな？', fig: F.table(['ばしょ'].concat(kinds), rows, { rowHead: true }), explain: [places[pi] + 'の よこの ならびを ぜんぶ たすよ。', data[pi].join(' ＋ ') + ' ＝ ' + s + 'にん'] };
-      numQ(q, s, 'にん');
+      var ps = rng.shuffle([0, 1, 2, 3]), a = ps[0], b = ps[1], sa = sum(data[a]), sb = sum(data[b]);
+      if (sa < sb) { var t = a; a = b; b = t; t = sa; sa = sb; sb = t; }
+      v = sa - sb;
+      q = { text: head + places[a] + 'で けがを した ひとは、' + places[b] + 'で けがを した ひとより なんにん おおい かな？', fig: fig, explain: [places[a] + '：' + data[a].join(' ＋ ') + ' ＝ ' + sa + 'にん', places[b] + '：' + data[b].join(' ＋ ') + ' ＝ ' + sb + 'にん', sa + ' − ' + sb + ' ＝ ' + v + 'にん'] };
+      if (v === 0) q.text = head + places[a] + 'と ' + places[b] + 'で けがを した ひとの かずの ちがいは なんにん かな？';
     }
-    return q;
+    return numQ(q, v, 'にん');
   });
 
   /* =====================================================
      16. かんたんな わりあい（なんばい）
      ===================================================== */
   reg('times_compare', 'times', 130, function (rng) {
-    var a0 = rng.pick([10, 20, 30]), b0 = rng.pick([20, 40, 50]);
-    while (b0 === a0) b0 = rng.pick([20, 40, 50, 60]);
-    var ka = rng.int(2, 4), kb = rng.int(2, 4);
+    var a0 = rng.pick([15, 20, 30, 35]), b0 = rng.pick([25, 40, 50, 60]);
+        var ka = rng.int(2, 4), kb = rng.int(2, 4);
     while (kb === ka) kb = rng.int(2, 5);
     var q = { text: 'ゴム A は ' + a0 + 'cm が ' + (a0 * ka) + 'cm に、ゴム B は ' + b0 + 'cm が ' + (b0 * kb) + 'cm に のびました。もとの ながさを もとに すると、よく のびるのは どちら かな？', explain: [] };
     var ans = ka > kb ? 'ゴム A' : 'ゴム B';
@@ -634,9 +747,9 @@
 
   reg('times_find', 'times', 100, function (rng) {
     var t = rng.int(0, 2), q, v;
-    if (t === 0) { var p = rng.int(2, 9) * 50, k = rng.int(2, 5); v = k; q = { text: 'ねあがりする まえ ' + p + 'えん だった ものが、' + (p * k) + 'えんに なりました。ねだんは まえの なんばいに なった かな？', explain: [(p * k) + ' ÷ ' + p + ' ＝ ' + k, 'こたえは ' + k + 'ばい'] }; numQ(q, v, 'ばい'); }
-    else if (t === 1) { var b = rng.int(3, 9) * 10, k2 = rng.int(2, 4); v = b * k2; q = { text: 'こうえんの きの たかさは ' + b + 'cm の なえぎの ' + k2 + 'ばい です。きの たかさは なんcm かな？', explain: ['もとに する ' + b + 'cm の ' + k2 + 'ばい だから かけざん。', b + ' × ' + k2 + ' ＝ ' + v + 'cm'] }; numQ(q, v, 'cm'); }
-    else { var c = rng.int(2, 4) * 10, k3 = rng.int(2, 3); v = c; q = { text: 'おとうさんの たいじゅうは ' + (c * k3) + 'kg で、{NAME}の たいじゅうの ' + k3 + 'ばい です。{NAME}の たいじゅうは なんkg かな？', explain: ['{NAME}の たいじゅうを □kg と すると、□ × ' + k3 + ' ＝ ' + (c * k3) + '。', '□ ＝ ' + (c * k3) + ' ÷ ' + k3 + ' ＝ ' + c + 'kg'] }; numQ(q, v, 'kg'); }
+    if (t === 0) { var p = rng.int(3, 19) * 15, k = rng.int(3, 8); v = k; q = { text: 'ねあがりする まえ ' + p + 'えん だった ものが、' + (p * k) + 'えんに なりました。ねだんは まえの なんばいに なった かな？', explain: [(p * k) + ' ÷ ' + p + ' ＝ ' + k, 'こたえは ' + k + 'ばい'] }; numQ(q, v, 'ばい'); }
+    else if (t === 1) { var b = rng.int(34, 98), k2 = rng.int(4, 9); v = b * k2; q = { text: 'こうえんの きの たかさは ' + b + 'cm の なえぎの ' + k2 + 'ばい です。きの たかさは なんcm かな？', explain: ['もとに する ' + b + 'cm の ' + k2 + 'ばい だから かけざん。', b + ' × ' + k2 + ' ＝ ' + v + 'cm'] }; numQ(q, v, 'cm'); }
+    else { var c = rng.int(26, 38), k3 = 2; v = c; q = { text: 'おとうさんの たいじゅうは ' + (c * k3) + 'kg で、{NAME}の たいじゅうの ' + k3 + 'ばい です。{NAME}の たいじゅうは なんkg かな？', explain: ['{NAME}の たいじゅうを □kg と すると、□ × ' + k3 + ' ＝ ' + (c * k3) + '。', '□ ＝ ' + (c * k3) + ' ÷ ' + k3 + ' ＝ ' + c + 'kg'] }; numQ(q, v, 'kg'); }
     return q;
   });
 })(typeof window !== 'undefined' ? window : globalThis);

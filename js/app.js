@@ -44,7 +44,7 @@
     var dayNo = st.days.length + 1;
     var dt = doneToday();
     $('start-title').textContent = dt ? 'もう 5もん やる' : 'きょうの 5もん（' + dayNo + 'にちめ）';
-    $('start-sub').innerHTML = 'かんたん 3もん ＋ おうよう 2もん・' + SD.CONFIG.GOAL_MIN + 'ふん くらい';
+    $('start-sub').innerHTML = 'ぶんすう 1もん ＋ めんせき 1もん ＋ いろいろ 3もん・' + SD.CONFIG.GOAL_MIN + 'ふん くらい';
     $('btn-start').classList.toggle('done', !!dt);
 
     var msg;
@@ -103,7 +103,8 @@
 
   function startDay() {
     var no = st.days.length + 1;
-    if (!st.cur || st.cur.no !== no) {
+    // まえの 版で えらんだ とちゅうの 5もんに ぶんすう・めんせきが ない ときは えらびなおす（きろくは そのまま）
+    if (!st.cur || st.cur.no !== no || !SD.hasDaily(st.cur.picks)) {
       st.cur = { no: no, picks: SD.pickDay(st.prog, st.mistakes, no) };
       save();
     }
